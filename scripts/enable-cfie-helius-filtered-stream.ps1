@@ -51,7 +51,9 @@ $heliusKeyBytes = [System.Security.Cryptography.ProtectedData]::Unprotect(
 )
 try {
   $heliusKey = [System.Text.Encoding]::UTF8.GetString($heliusKeyBytes)
-  $env:CFIE_DATABASE_URL = "postgresql://cfie_app:$([Uri]::EscapeDataString($databasePassword))@127.0.0.1:5432/cfie_research"
+  $databaseHost = if ([string]::IsNullOrWhiteSpace($env:CFIE_DATABASE_HOST)) { "127.0.0.1" } else { $env:CFIE_DATABASE_HOST }
+  if ($databaseHost -notmatch '^[A-Za-z0-9.-]+$') { throw "CFIE database host is invalid" }
+  $env:CFIE_DATABASE_URL = "postgresql://cfie_app:$([Uri]::EscapeDataString($databasePassword))@${databaseHost}:5432/cfie_research"
   $env:CFIE_SOLANA_WEBSOCKET_URL = "wss://atlas-mainnet.helius-rpc.com/?api-key=$heliusKey"
   Push-Location $workspace
   try {

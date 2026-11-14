@@ -46,7 +46,7 @@ function buildRecord(asset: WatchlistAsset, pair: DexPair, capturedAt: string): 
     normalize: (raw) => ({
       observationId: raw.observationId,
       rawObservationHash: contentHash(raw),
-      assetId: deterministicDomainId("asset", `solana:${asset.mint}`),
+      assetId: deterministicDomainId("asset", `solana:spl:${asset.mint}`),
       poolId: deterministicDomainId("pool", `solana:${pair.dexId}:${pair.pairAddress}`),
       price: decimal(pair.priceUsd) ?? "0",
       volume: decimal(pair.volume?.h24) ?? "0",

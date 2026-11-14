@@ -39,6 +39,7 @@ async function main(): Promise<void> {
         database,
         Math.min(batchSize, maximumBlocks - blocksProcessed),
         parallelism,
+        false,
       );
       blocksProcessed += batch.blocksProcessed;
       observationsFound += batch.observationsFound;

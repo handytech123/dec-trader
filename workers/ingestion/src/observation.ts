@@ -22,7 +22,10 @@ import {
   type CollectionBatch,
   type FinalizedBlockSource,
 } from "@autonomous-trading-lab/solana-chain-provider";
-import { normalizeSolanaTransfers } from "@autonomous-trading-lab/solana-normalization";
+import {
+  normalizeSolanaTransfers,
+  type NormalizedCapitalBatch,
+} from "@autonomous-trading-lab/solana-normalization";
 import type { ResearchDatabase } from "./database.js";
 
 const StoredRawBlockSchema = z
@@ -70,6 +73,8 @@ export const SolanaNormalizationLimitsSchema = z
     maximumAttempts: z.number().int().min(1).max(20),
     retryBackoffMs: z.number().int().min(0).max(3_600_000),
     maximumParallelJobs: z.number().int().min(1).max(32).default(1),
+    newestJobSharePercent: z.number().int().min(0).max(100).default(75),
+    retainUnfilteredBlocks: z.boolean().default(true),
   })
   .strict();
 export type SolanaNormalizationLimits = z.input<typeof SolanaNormalizationLimitsSchema>;
@@ -86,10 +91,32 @@ export interface SolanaNormalizationWorkerResult extends SolanaNormalizationResu
   readonly cycles: number;
 }
 
+export function retainFilteredTransactionEvents(
+  candidate: NormalizedCapitalBatch,
+  signatures: readonly string[],
+  retainUnfiltered = true,
+): NormalizedCapitalBatch {
+  if (signatures.length === 0 && retainUnfiltered) return candidate;
+  const allowed = new Set(signatures);
+  const events = candidate.events.filter(
+    (event) => event.transactionHash !== undefined && allowed.has(event.transactionHash),
+  );
+  const assetIds = new Set(events.map((event) => event.assetId));
+  const entityIds = new Set(
+    events.flatMap((event) => [event.fromEntityId, event.toEntityId]).filter(Boolean),
+  );
+  return {
+    ...candidate,
+    assets: candidate.assets.filter((asset) => assetIds.has(asset.assetId)),
+    entities: candidate.entities.filter((entity) => entityIds.has(entity.entityId)),
+    events,
+  };
+}
+
 export const CoinbaseObservationLimitsSchema = z
   .object({
     maximumMessages: z.number().int().min(1).max(1_000_000),
-    maximumDurationMs: z.number().int().min(1000).max(3_600_000),
+    maximumDurationMs: z.number().int().min(1000).max(604_800_000),
     reconnect: z
       .object({
         maximumAttempts: z.number().int().min(0).max(20),
@@ -599,8 +626,8 @@ export async function runBoundedSolanaCapture(
   let consecutiveFailures = 0;
   const aborted = (): boolean => signal.aborted;
   while (polls < limits.maximumPolls && !aborted()) {
-    const queue = await database.chainNormalizationQueueStatus();
-    if (queue.pending + queue.processing >= limits.maximumPendingNormalizationJobs) {
+    const activeNormalizationJobs = await database.activeChainNormalizationQueueSize();
+    if (activeNormalizationJobs >= limits.maximumPendingNormalizationJobs) {
       polls += 1;
       backpressurePauses += 1;
       if (polls < limits.maximumPolls) await delay(limits.pollIntervalMs);
@@ -651,11 +678,28 @@ export async function drainSolanaNormalizationQueue(
   const aborted = (): boolean => signal.aborted;
   while (claimed < limits.maximumJobs && !aborted()) {
     const remaining = limits.maximumJobs - claimed;
-    const jobs = await database.claimChainNormalizationJobs(
-      clock().toISOString(),
-      limits.leaseMs,
-      Math.min(limits.claimBatchSize, remaining),
-    );
+    const claimLimit = Math.min(limits.claimBatchSize, remaining);
+    const newestLimit = Math.ceil((claimLimit * limits.newestJobSharePercent) / 100);
+    const newestJobs =
+      newestLimit === 0
+        ? []
+        : await database.claimChainNormalizationJobs(
+            clock().toISOString(),
+            limits.leaseMs,
+            newestLimit,
+            "NEWEST",
+          );
+    const oldestLimit = claimLimit - newestJobs.length;
+    const oldestJobs =
+      oldestLimit === 0
+        ? []
+        : await database.claimChainNormalizationJobs(
+            clock().toISOString(),
+            limits.leaseMs,
+            oldestLimit,
+            "OLDEST",
+          );
+    const jobs = [...newestJobs, ...oldestJobs];
     if (jobs.length === 0) break;
     claimed += jobs.length;
     let nextJob = 0;
@@ -671,14 +715,27 @@ export async function drainSolanaNormalizationQueue(
           try {
             const raw = await database.rawObject(job.rawObjectHash);
             const block = StoredRawBlockSchema.parse(raw);
-            const batch = normalizeSolanaTransfers(block, job.createdAt, String(job.parserVersion));
+            const normalized = normalizeSolanaTransfers(
+              block,
+              job.createdAt,
+              String(job.parserVersion),
+            );
+            const filteredSignatures = await database.finalizedFilteredSignaturesForRawBlock(
+              job.rawObjectHash,
+            );
+            const batch = retainFilteredTransactionEvents(
+              normalized,
+              filteredSignatures,
+              limits.retainUnfilteredBlocks,
+            );
             const persisted = await database.persistCapitalBatch(block, batch);
-            capitalEvents += persisted.eventsInserted;
+            const completedAt = clock().toISOString();
             await database.completeChainNormalizationJob(
               job.rawObjectHash,
               job.parserVersion,
-              clock().toISOString(),
+              completedAt,
             );
+            capitalEvents += persisted.eventsInserted;
             completed += 1;
           } catch (error: unknown) {
             const failedAt = clock();
@@ -710,8 +767,8 @@ export async function runBoundedSolanaNormalizationWorker(
   delay: (milliseconds: number) => Promise<void> = (milliseconds) =>
     new Promise((resolve) => setTimeout(resolve, milliseconds)),
 ): Promise<SolanaNormalizationWorkerResult> {
-  if (!Number.isInteger(maximumCycles) || maximumCycles < 1 || maximumCycles > 100_000)
-    throw new Error("maximumCycles must be between 1 and 100000");
+  if (!Number.isInteger(maximumCycles) || maximumCycles < 1 || maximumCycles > 604_801)
+    throw new Error("maximumCycles must be between 1 and 604801");
   if (!Number.isInteger(pollIntervalMs) || pollIntervalMs < 100 || pollIntervalMs > 60_000)
     throw new Error("normalization poll interval must be between 100 and 60000ms");
   const totals = {

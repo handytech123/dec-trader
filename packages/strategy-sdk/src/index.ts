@@ -6,6 +6,9 @@ export * from "./proposal-runner.js";
 export * from "./cfie-response-failure.js";
 export * from "./cfie-flow-strategies.js";
 export * from "./cfie-market-strategies.js";
+export * from "./cfie-revenue-buyback.js";
+export * from "./cfie-revenue-buyback-ranking.js";
+export * from "./shadow-pipeline-reference.js";
 
 export type ReadonlyFeatureSnapshot = Readonly<Record<string, number | string | boolean | null>>;
 

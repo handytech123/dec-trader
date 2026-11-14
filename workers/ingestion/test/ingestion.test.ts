@@ -62,6 +62,7 @@ describe("DEX ingestion", () => {
     });
     expect(records).toHaveLength(1);
     const record = CaptureRecordSchema.parse(records[0]);
+    expect(record.normalized.assetId).toBe(deterministicDomainId("asset", `solana:spl:${mint}`));
     expect(record.normalized.liquidity).toBe("75000");
     expect(record.market.category).toBe("defi");
     expect(record.market.buys24h).toBe(20);

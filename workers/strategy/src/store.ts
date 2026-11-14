@@ -6,7 +6,12 @@ import {
 import { createSqlDatabase, type SqlDatabase } from "@autonomous-trading-lab/ingestion";
 import type {
   ReadonlyFeatureSnapshot,
+  RevenueBuybackRankingConfig,
   StrategyProposalEvaluation,
+} from "@autonomous-trading-lab/strategy-sdk";
+import {
+  evaluateRevenueBuybackFundamentals,
+  rankRevenueBuybackCandidates,
 } from "@autonomous-trading-lab/strategy-sdk";
 import { buildCfieResearchFeatures } from "./research-snapshot.js";
 import { bindStrategyFindingPacket } from "./research-evidence.js";
@@ -72,6 +77,14 @@ export interface StrategyComparisonRow {
   readonly proposals: number;
   readonly noTrades: number;
   readonly latestEvaluationAt: string | null;
+}
+
+export interface RevenueBuybackBacktestScorecard {
+  readonly openPositions: number;
+  readonly closedPositions: number;
+  readonly realizedPnlUsd: number;
+  readonly wins: number;
+  readonly losses: number;
 }
 
 export class PostgresStrategyStore implements StrategyStore {
@@ -233,6 +246,8 @@ export class PostgresStrategyStore implements StrategyStore {
       realized_volatility_pct: string | number | null;
       flow_zscore: string | number | null;
       flow_event_count: string | number | null;
+      volume_acceleration: string | number | null;
+      venue_confirmations: string | number | null;
       reaction_features: {
         readonly spreadBpsAfter?: string | null;
         readonly aggressorImbalance?: string | null;
@@ -254,6 +269,8 @@ export class PostgresStrategyStore implements StrategyStore {
               regimes.realized_volatility_pct,
               flows.event_count_zscore AS flow_zscore,
               flows.event_count AS flow_event_count,
+              volumes.volume_acceleration,
+              confirmations.venue_confirmations,
               reactions.features AS reaction_features
        FROM reference_price_snapshots prices
        LEFT JOIN LATERAL (
@@ -268,8 +285,42 @@ export class PostgresStrategyStore implements StrategyStore {
          SELECT features FROM capital_event_market_reactions
          WHERE window_end<=prices.as_of ORDER BY window_end DESC LIMIT 1
        ) reactions ON true
+       LEFT JOIN LATERAL (
+         SELECT CASE
+                  WHEN coalesce(sum(quantity) FILTER (
+                    WHERE event_time>prices.as_of-interval '10 minutes'
+                      AND event_time<=prices.as_of-interval '5 minutes'
+                  ),0)>0
+                  THEN (sum(quantity) FILTER (
+                    WHERE event_time>prices.as_of-interval '5 minutes'
+                      AND event_time<=prices.as_of
+                  )) / (sum(quantity) FILTER (
+                    WHERE event_time>prices.as_of-interval '10 minutes'
+                      AND event_time<=prices.as_of-interval '5 minutes'
+                  ))
+                  ELSE NULL
+                END AS volume_acceleration
+         FROM canonical_market_events
+         WHERE instrument_id=$1 AND event_type='TRADE'
+           AND event_time>prices.as_of-interval '10 minutes'
+           AND event_time<=prices.as_of
+       ) volumes ON true
+       LEFT JOIN LATERAL (
+         SELECT count(DISTINCT venue)::int AS venue_confirmations
+         FROM canonical_market_events
+         WHERE instrument_id=ANY($2::text[]) AND event_type='TRADE'
+           AND event_time>prices.as_of-interval '1 minute'
+           AND event_time<=prices.as_of
+       ) confirmations ON true
        WHERE prices.base_asset='SOL' AND prices.status='PUBLISHED'
        ORDER BY prices.as_of DESC LIMIT 1`,
+      [
+        deterministicDomainId("instrument", "coinbase:SOL-USD"),
+        [
+          deterministicDomainId("instrument", "coinbase:SOL-USD"),
+          deterministicDomainId("instrument", "binance-us-spot:SOLUSDT"),
+        ],
+      ],
     );
     const row = result.rows[0];
     if (!row) return [];
@@ -318,6 +369,9 @@ export class PostgresStrategyStore implements StrategyStore {
           realizedVolatilityPct: numberOrNull(row.realized_volatility_pct),
           protocolFlowZScore: numberOrNull(row.flow_zscore),
           flowEventCount: numberOrNull(row.flow_event_count),
+          volumeAcceleration: numberOrNull(row.volume_acceleration),
+          liquidityScore: Number(row.quality_score),
+          venueConfirmations: numberOrNull(row.venue_confirmations),
           spreadBps: numberOrNull(reaction?.spreadBpsAfter ?? null),
           orderBookImbalance: numberOrNull(reaction?.aggressorImbalance ?? null),
           depthChangePct: numberOrNull(reaction?.totalDepthChangePct ?? null),
@@ -348,6 +402,202 @@ export class PostgresStrategyStore implements StrategyStore {
           },
           strategyVersionIds: [binding.strategy_version_id],
         });
+      }),
+    );
+  }
+
+  public async enqueueLatestRevenueBuybackSnapshots(
+    strategyVersionId: string,
+    rankingConfig: RevenueBuybackRankingConfig,
+    maximumAgeSeconds = 172_800,
+  ): Promise<readonly string[]> {
+    if (!strategyVersionId) throw new Error("revenue-buyback strategy version is required");
+    if (!Number.isInteger(maximumAgeSeconds) || maximumAgeSeconds < 1)
+      throw new Error("maximum age must be a positive integer");
+    const registered = await this.#database.query<{ strategy_version_id: string }>(
+      `SELECT strategy_version_id FROM strategy_service_definitions
+       WHERE strategy_version_id=$1 AND module_key='CFIE_REVENUE_BUYBACK_DIVERGENCE_V1'`,
+      [strategyVersionId],
+    );
+    if (registered.rows.length !== 1)
+      throw new Error("revenue-buyback strategy version is not registered");
+    const result = await this.#database.query<{
+      fundamental_snapshot_id: string;
+      protocol_slug: string;
+      candidate_mint: string;
+      category: string;
+      observed_at: Date | string;
+      protocol_revenue_30d_usd: string;
+      protocol_revenue_prior_30d_usd: string;
+      reported_buyback_30d_usd: string;
+      reported_buyback_prior_30d_usd: string;
+      circulating_market_cap_usd: string;
+      token_price_usd: string;
+      price_return_30d_bps: string;
+      source_hash: string;
+    }>(
+      `SELECT fundamental_snapshot_id,protocol_slug,candidate_mint,category,observed_at,
+              protocol_revenue_30d_usd::text,protocol_revenue_prior_30d_usd::text,
+              reported_buyback_30d_usd::text,reported_buyback_prior_30d_usd::text,
+              circulating_market_cap_usd::text,token_price_usd::text,
+              price_return_30d_bps::text,source_hash
+       FROM (
+         SELECT fundamentals.*,
+                row_number() OVER (
+                  PARTITION BY protocol_slug ORDER BY observed_at DESC,fundamental_snapshot_id DESC
+                ) AS recency_rank
+         FROM revenue_buyback_fundamentals fundamentals
+       ) latest
+       WHERE recency_rank=1
+       ORDER BY protocol_slug`,
+    );
+    if (result.rows.length === 0) return [];
+    if (rankingConfig.fundamental.strategyVersionId !== strategyVersionId)
+      throw new Error("ranking configuration does not match the registered strategy version");
+    const observedAt = result.rows
+      .map((row) => new Date(row.observed_at).toISOString())
+      .sort()
+      .at(-1);
+    if (!observedAt) return [];
+    const candidates = result.rows.map((row) => {
+      const rowObservedAt = new Date(row.observed_at).toISOString();
+      return {
+        candidateId: row.candidate_mint,
+        category: row.category,
+        input: {
+          context: {
+            evaluationId: deterministicDomainId(
+              "evaluation",
+              `revenue-buyback-ranking:${strategyVersionId}:${row.candidate_mint}:${observedAt}`,
+            ),
+            evaluatedAt: observedAt,
+            mode: "BACKTEST" as const,
+            portfolioSnapshotId: deterministicDomainId(
+              "portfolio",
+              "cfie-revenue-buyback-research-v1",
+            ),
+            featureSnapshotId: deterministicDomainId(
+              "feature",
+              `revenue-buyback-ranking:${row.fundamental_snapshot_id}`,
+            ),
+          },
+          features: {
+            candidateMint: row.candidate_mint,
+            fundamentalsObservedAt: rowObservedAt,
+            buybackProgramStatus: "ACTIVE",
+            buybackFundingSource: "PROTOCOL_REVENUE",
+            protocolRevenue30dUsd: Number(row.protocol_revenue_30d_usd),
+            protocolRevenuePrior30dUsd: Number(row.protocol_revenue_prior_30d_usd),
+            reportedBuyback30dUsd: Number(row.reported_buyback_30d_usd),
+            reportedBuybackPrior30dUsd: Number(row.reported_buyback_prior_30d_usd),
+            circulatingMarketCapUsd: Number(row.circulating_market_cap_usd),
+            tokenPriceUsd: Number(row.token_price_usd),
+            priceReturn30dBps: Number(row.price_return_30d_bps),
+          },
+        },
+      };
+    });
+    const ranking = rankRevenueBuybackCandidates(candidates, rankingConfig);
+    const openPositions = await this.#database.query<{
+      position_id: string;
+      candidate_mint: string;
+      normalized_token_units: string;
+    }>(
+      `SELECT opened.position_id,opened.candidate_mint,opened.normalized_token_units::text
+       FROM revenue_buyback_backtest_position_events opened
+       WHERE opened.strategy_version_id=$1 AND opened.event_type='OPEN'
+         AND NOT EXISTS (
+           SELECT 1 FROM revenue_buyback_backtest_position_events closed
+           WHERE closed.position_id=opened.position_id AND closed.event_type='CLOSE'
+         )`,
+      [strategyVersionId],
+    );
+    const openByMint = new Map(openPositions.rows.map((row) => [row.candidate_mint, row]));
+    const runBody = {
+      strategyVersionId,
+      observedAt,
+      rankingConfig,
+      rankedCandidates: ranking.ranked,
+      excludedCandidates: ranking.excluded,
+    };
+    const runHash = contentHash(runBody);
+    await this.#database.query(
+      `INSERT INTO revenue_buyback_ranking_runs
+        (ranking_run_id,strategy_version_id,observed_at,candidate_count,selected_count,
+         ranking_config,ranked_candidates,excluded_candidates,content_hash)
+       VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9)
+       ON CONFLICT (strategy_version_id,observed_at) DO NOTHING`,
+      [
+        deterministicDomainId("ranking_run", runHash),
+        strategyVersionId,
+        observedAt,
+        candidates.length,
+        ranking.ranked.length,
+        JSON.stringify(rankingConfig),
+        JSON.stringify(ranking.ranked),
+        JSON.stringify(ranking.excluded),
+        runHash,
+      ],
+    );
+    const selectedByMint = new Map(ranking.ranked.map((row) => [row.candidateId, row]));
+    return Promise.all(
+      result.rows.flatMap((row) => {
+        const selected = selectedByMint.get(row.candidate_mint);
+        const open = openByMint.get(row.candidate_mint);
+        if (!selected && !open) return [];
+        const observedAt = new Date(row.observed_at).toISOString();
+        const candidate = candidates.find((entry) => entry.candidateId === row.candidate_mint);
+        if (!candidate) throw new Error("ranked candidate input is missing");
+        const fundamentalEvaluation = evaluateRevenueBuybackFundamentals(
+          candidate.input,
+          rankingConfig.fundamental,
+          open !== undefined,
+        );
+        return [
+          this.enqueueSnapshot({
+            featureSnapshotId: deterministicDomainId(
+              "feature",
+              `revenue-buyback:${row.fundamental_snapshot_id}:${strategyVersionId}`,
+            ),
+            portfolioSnapshotId: deterministicDomainId(
+              "portfolio",
+              "cfie-revenue-buyback-research-v1",
+            ),
+            observedAt,
+            mode: "BACKTEST",
+            features: {
+              candidateMint: row.candidate_mint,
+              protocolSlug: row.protocol_slug,
+              protocolCategory: row.category,
+              fundamentalsObservedAt: observedAt,
+              buybackProgramStatus: "ACTIVE",
+              buybackFundingSource: "PROTOCOL_REVENUE",
+              protocolRevenue30dUsd: Number(row.protocol_revenue_30d_usd),
+              protocolRevenuePrior30dUsd: Number(row.protocol_revenue_prior_30d_usd),
+              reportedBuyback30dUsd: Number(row.reported_buyback_30d_usd),
+              reportedBuybackPrior30dUsd: Number(row.reported_buyback_prior_30d_usd),
+              circulatingMarketCapUsd: Number(row.circulating_market_cap_usd),
+              tokenPriceUsd: Number(row.token_price_usd),
+              priceReturn30dBps: Number(row.price_return_30d_bps),
+              universeRankEligible: selected !== undefined,
+              universeRank: selected?.rank ?? null,
+              universeScore: selected?.score ?? null,
+              currentlyHeld: open !== undefined,
+              backtestPositionId: open?.position_id ?? null,
+              backtestNormalizedTokenUnits: open?.normalized_token_units ?? null,
+              backtestAction: fundamentalEvaluation.decision,
+            },
+            provenance: {
+              pointInTimeVerified: true,
+              latestSourceAt: observedAt,
+              maximumAgeSeconds,
+              source: "REVENUE_BUYBACK_FUNDAMENTALS_V1",
+              fundamentalSnapshotId: row.fundamental_snapshot_id,
+              sourceHash: row.source_hash,
+            },
+            strategyVersionIds: [strategyVersionId],
+          }),
+        ];
       }),
     );
   }
@@ -412,6 +662,33 @@ export class PostgresStrategyStore implements StrategyStore {
       latestEvaluationAt:
         row.latest_evaluation_at === null ? null : new Date(row.latest_evaluation_at).toISOString(),
     }));
+  }
+
+  public async revenueBuybackBacktestScorecard(): Promise<RevenueBuybackBacktestScorecard> {
+    const result = await this.#database.query<{
+      open_positions: number;
+      closed_positions: number;
+      realized_pnl_usd: string;
+      wins: number;
+      losses: number;
+    }>(`SELECT
+      (SELECT count(*)::int FROM revenue_buyback_backtest_position_events opened
+       WHERE opened.event_type='OPEN' AND NOT EXISTS (
+         SELECT 1 FROM revenue_buyback_backtest_position_events closed
+         WHERE closed.position_id=opened.position_id AND closed.event_type='CLOSE')) AS open_positions,
+      count(*) FILTER (WHERE event_type='CLOSE')::int AS closed_positions,
+      coalesce(sum(realized_pnl_usd) FILTER (WHERE event_type='CLOSE'),0)::text AS realized_pnl_usd,
+      count(*) FILTER (WHERE event_type='CLOSE' AND realized_pnl_usd>0)::int AS wins,
+      count(*) FILTER (WHERE event_type='CLOSE' AND realized_pnl_usd<=0)::int AS losses
+      FROM revenue_buyback_backtest_position_events`);
+    const row = result.rows[0];
+    return {
+      openPositions: row?.open_positions ?? 0,
+      closedPositions: row?.closed_positions ?? 0,
+      realizedPnlUsd: Number(row?.realized_pnl_usd ?? 0),
+      wins: row?.wins ?? 0,
+      losses: row?.losses ?? 0,
+    };
   }
 
   public async claimJobs(
@@ -520,6 +797,143 @@ export class PostgresStrategyStore implements StrategyStore {
             proposalHash,
           ],
         );
+      }
+      if (job.moduleKey === "CFIE_REVENUE_BUYBACK_DIVERGENCE_V1") {
+        const action = job.features.backtestAction;
+        const candidateMint = job.features.candidateMint;
+        const tokenPriceUsd = job.features.tokenPriceUsd;
+        if (
+          typeof candidateMint === "string" &&
+          typeof tokenPriceUsd === "number" &&
+          Number.isFinite(tokenPriceUsd) &&
+          tokenPriceUsd > 0
+        ) {
+          if (action === "ENTER" && result.proposals.some((proposal) => proposal.side === "BUY")) {
+            const notionalUsd =
+              Number(result.proposals[0]?.requestedInputAtomic ?? "0") / 1_000_000;
+            if (notionalUsd > 0) {
+              const positionId = deterministicDomainId(
+                "backtest_position",
+                `${job.strategyVersionId}:${candidateMint}:${result.evaluationId}`,
+              );
+              const eventBody = {
+                positionId,
+                strategyVersionId: job.strategyVersionId,
+                candidateMint,
+                evaluationId: result.evaluationId,
+                eventType: "OPEN",
+                observedAt: result.evaluatedAt,
+                tokenPriceUsd,
+                notionalUsd,
+                normalizedTokenUnits: notionalUsd / tokenPriceUsd,
+                modeledCostBps: 100,
+              };
+              const eventHash = contentHash(eventBody);
+              await transaction.query(
+                `INSERT INTO revenue_buyback_backtest_position_events
+                  (event_id,position_id,strategy_version_id,candidate_mint,evaluation_id,event_type,
+                   observed_at,token_price_usd,notional_usd,normalized_token_units,
+                   modeled_cost_bps,realized_pnl_usd,content_hash)
+                 VALUES ($1,$2,$3,$4,$5,'OPEN',$6,$7,$8,$9,100,NULL,$10)
+                 ON CONFLICT (position_id,event_type) DO NOTHING`,
+                [
+                  deterministicDomainId("backtest_position_event", eventHash),
+                  positionId,
+                  job.strategyVersionId,
+                  candidateMint,
+                  result.evaluationId,
+                  result.evaluatedAt,
+                  tokenPriceUsd,
+                  notionalUsd,
+                  notionalUsd / tokenPriceUsd,
+                  eventHash,
+                ],
+              );
+            }
+          }
+          const revenue30d = Number(job.features.protocolRevenue30dUsd);
+          const priorRevenue30d = Number(job.features.protocolRevenuePrior30dUsd);
+          const buyback30d = Number(job.features.reportedBuyback30dUsd);
+          const priorBuyback30d = Number(job.features.reportedBuybackPrior30dUsd);
+          const v1Rollover =
+            [revenue30d, priorRevenue30d, buyback30d, priorBuyback30d].every(Number.isFinite) &&
+            (revenue30d <= priorRevenue30d || buyback30d <= priorBuyback30d);
+          const openPosition = await transaction.query<{ position_id: string }>(
+            `SELECT opened.position_id
+             FROM revenue_buyback_backtest_position_events opened
+             WHERE opened.strategy_version_id=$1 AND opened.candidate_mint=$2
+               AND opened.event_type='OPEN' AND NOT EXISTS (
+                 SELECT 1 FROM revenue_buyback_backtest_position_events closed
+                 WHERE closed.position_id=opened.position_id AND closed.event_type='CLOSE'
+               )
+             ORDER BY opened.observed_at DESC LIMIT 1`,
+            [job.strategyVersionId, candidateMint],
+          );
+          const openPositionId =
+            typeof job.features.backtestPositionId === "string"
+              ? job.features.backtestPositionId
+              : openPosition.rows[0]?.position_id;
+          if ((action === "EXIT" || v1Rollover) && openPositionId) {
+            const opened = await transaction.query<{
+              notional_usd: string;
+              normalized_token_units: string;
+              modeled_cost_bps: string;
+            }>(
+              `SELECT notional_usd::text,normalized_token_units::text,modeled_cost_bps::text
+               FROM revenue_buyback_backtest_position_events
+               WHERE position_id=$1 AND event_type='OPEN'`,
+              [openPositionId],
+            );
+            const entry = opened.rows[0];
+            if (entry) {
+              const notionalUsd = Number(entry.notional_usd);
+              const normalizedTokenUnits = Number(entry.normalized_token_units);
+              const entryCostBps = Number(entry.modeled_cost_bps);
+              const modeledCostBps = 100;
+              const realizedPnlUsd =
+                normalizedTokenUnits * tokenPriceUsd -
+                notionalUsd -
+                (notionalUsd * entryCostBps) / 10_000 -
+                (normalizedTokenUnits * tokenPriceUsd * modeledCostBps) / 10_000;
+              const eventBody = {
+                positionId: openPositionId,
+                strategyVersionId: job.strategyVersionId,
+                candidateMint,
+                evaluationId: result.evaluationId,
+                eventType: "CLOSE",
+                observedAt: result.evaluatedAt,
+                tokenPriceUsd,
+                notionalUsd,
+                normalizedTokenUnits,
+                modeledCostBps,
+                realizedPnlUsd,
+              };
+              const eventHash = contentHash(eventBody);
+              await transaction.query(
+                `INSERT INTO revenue_buyback_backtest_position_events
+                  (event_id,position_id,strategy_version_id,candidate_mint,evaluation_id,event_type,
+                   observed_at,token_price_usd,notional_usd,normalized_token_units,
+                   modeled_cost_bps,realized_pnl_usd,content_hash)
+                 VALUES ($1,$2,$3,$4,$5,'CLOSE',$6,$7,$8,$9,$10,$11,$12)
+                 ON CONFLICT (position_id,event_type) DO NOTHING`,
+                [
+                  deterministicDomainId("backtest_position_event", eventHash),
+                  openPositionId,
+                  job.strategyVersionId,
+                  candidateMint,
+                  result.evaluationId,
+                  result.evaluatedAt,
+                  tokenPriceUsd,
+                  notionalUsd,
+                  normalizedTokenUnits,
+                  modeledCostBps,
+                  realizedPnlUsd,
+                  eventHash,
+                ],
+              );
+            }
+          }
+        }
       }
       const updated = await transaction.query(
         `UPDATE strategy_evaluation_jobs

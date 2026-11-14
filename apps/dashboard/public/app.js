@@ -315,6 +315,25 @@ function renderOperations(report) {
         : "Capture and heavy derivation run as separately supervised processes",
     ],
     [
+      "Chain reconciliation",
+      supervisor.reconciliationFreshnessOnlyActive
+        ? "FRESHNESS LANE"
+        : supervisor.reconciliationSafetyFallbackActive
+          ? "SAFE FALLBACK"
+          : "SPLIT LANES",
+      `${supervisor.activeFilteredReconciliationNewestParallelBlocks ?? "—"} fresh + ${supervisor.activeFilteredReconciliationOldestParallelBlocks ?? "—"} backlog workers · ${supervisor.pendingFilteredReconciliations == null ? "—" : compact(supervisor.pendingFilteredReconciliations)} pending`,
+    ],
+    [
+      "Filtered intake",
+      supervisor.filteredCollectorMode || "UNKNOWN",
+      `${supervisor.filteredBacklogLevel || "UNKNOWN"}${supervisor.filteredBacklogSlopePerMinute == null ? "" : ` · ${Number(supervisor.filteredBacklogSlopePerMinute).toFixed(1)}/min queue slope`} · ${supervisor.filteredTransactionDetails || "full"} details`,
+    ],
+    [
+      "Computer headroom",
+      supervisor.reconciliationSafetyFallbackActive ? "FALLBACK" : "SAFE",
+      `${supervisor.freeRamGiB == null ? "—" : `${Number(supervisor.freeRamGiB).toFixed(1)} GiB RAM free`} · CPU ${supervisor.cpuLoadPercent ?? "—"}% · disk ${supervisor.diskLoadPercent ?? "—"}% · pagefile ${supervisor.pagefileUsagePercent ?? "—"}%`,
+    ],
+    [
       "Research refresh",
       supervisor.researchRunning ? "ANALYZING" : "SCHEDULED",
       supervisor.lastResearchStart
@@ -444,6 +463,79 @@ function renderTradingBots(report) {
         `<div class="health-item"><span class="label">${safe(label)}</span><strong>${safe(value)}</strong></div>`,
     )
     .join("");
+  $("#strategy-scorecards").innerHTML = (report.experiments || []).length
+    ? report.experiments
+        .map(
+          (experiment) =>
+            `<div class="event"><span class="event-type">${safe(experiment.status)}</span><div><strong>${safe(experiment.strategy_id)} · v${safe(experiment.version)}</strong><small>${compact(experiment.evaluations)} evaluations · ${compact(experiment.proposals)} proposals · ${compact(experiment.no_trades)} abstentions${experiment.latest_evaluation_at ? ` · latest ${new Date(experiment.latest_evaluation_at).toLocaleString()}` : " · awaiting data"}</small></div></div>`,
+        )
+        .join("")
+    : `<p class="empty">No strategy experiments have been registered.</p>`;
+}
+function renderRevenueBuybackExperiment(report) {
+  const strategy = report.strategy || {};
+  const feed = report.feed || {};
+  const ranking = report.latestRanking;
+  const scorecard = report.scorecard || {};
+  const cards = [
+    ["Strategy status", strategy.status || "NOT DEPLOYED", `v${strategy.version || "—"}`],
+    ["Fundamental snapshots", compact(feed.snapshots || 0), `${compact(feed.tokens || 0)} tokens`],
+    [
+      "Evaluations",
+      compact(strategy.evaluations || 0),
+      `${compact(strategy.proposals || 0)} entry proposals`,
+    ],
+    [
+      "Research positions",
+      `${compact(scorecard.open_positions || 0)} open`,
+      `${compact(scorecard.closed_positions || 0)} closed`,
+    ],
+    [
+      "Open marked result",
+      money(scorecard.unrealizedPnlUsd || 0, 2),
+      `${compact(scorecard.openWinners || 0)} ahead · ${compact(scorecard.openLosers || 0)} behind after modeled costs`,
+    ],
+    [
+      "Realized result",
+      money(scorecard.realized_pnl_usd || 0, 2),
+      "After modeled entry and exit costs",
+    ],
+    [
+      "Total marked result",
+      money(scorecard.totalMarkedPnlUsd || 0, 2),
+      `${compact(scorecard.markedOpenPositions || 0)} open positions currently marked`,
+    ],
+    [
+      "Profit factor",
+      scorecard.profitFactor == null ? "—" : Number(scorecard.profitFactor).toFixed(2),
+      `${compact(scorecard.wins || 0)} wins · ${compact(scorecard.losses || 0)} losses`,
+    ],
+  ];
+  $("#revenue-buyback-metrics").innerHTML = cards
+    .map(
+      ([label, value, note]) =>
+        `<article class="metric"><div class="label">${safe(label)}</div><div class="value">${safe(value)}</div><div class="note">${safe(note)}</div></article>`,
+    )
+    .join("");
+  const ranked = Array.isArray(ranking?.ranked_candidates) ? ranking.ranked_candidates : [];
+  const openPositions = new Map(
+    (Array.isArray(report.openPositions) ? report.openPositions : []).map((position) => [
+      position.candidateMint,
+      position,
+    ]),
+  );
+  $("#revenue-buyback-ranking").innerHTML = ranked.length
+    ? ranked
+        .map((candidate) => {
+          const position = openPositions.get(candidate.candidateId);
+          const mark = position
+            ? ` · marked P&amp;L ${safe(money(position.unrealizedPnlUsd || 0, 2))}`
+            : "";
+          return `<div class="event"><span class="event-type buy">#${safe(candidate.rank)}</span><div><strong>${safe(candidate.candidateId)}</strong><small>${safe(candidate.category)} · score ${Number(candidate.score || 0).toFixed(3)} · revenue growth ${pct(Number(candidate.metrics?.revenueGrowthRate || 0) * 100)} · buyback yield ${pct(Number(candidate.metrics?.annualizedGrossBuybackYield || 0) * 100)}${mark}</small></div></div>`;
+        })
+        .join("")
+    : `<p class="empty">No ranked batch has been stored yet.</p>`;
+  $("#revenue-buyback-disclosure").textContent = report.disclosure || "Research-only experiment.";
 }
 function renderPhaseTwo(report) {
   const finding = report.findingSummary || {};
@@ -909,8 +1001,8 @@ function renderEntityCandidates(report) {
     $("#owner-correction-status").innerHTML = [
       ["Owner extraction", `${Number(quality.extractionCoveragePct).toFixed(1)}%`],
       ["Corrected endpoints", compact(quality.correctedEndpointCount)],
-      ["Token accounts", compact(quality.distinctTokenAccountCount)],
-      ["Economic owners", compact(quality.distinctOwnerCount)],
+      ["Token accounts (estimated)", compact(quality.distinctTokenAccountCount)],
+      ["Economic owners (estimated)", compact(quality.distinctOwnerCount)],
       ["Rollup endpoints", compact(quality.rolledUpEndpointCount)],
       ["Verified coverage", `${Number(quality.verifiedEndpointCoveragePct).toFixed(3)}%`],
     ]
@@ -989,6 +1081,7 @@ async function refresh() {
       load("/api/enrichment", renderEnrichment, "Enrichment"),
       load("/api/paper-lab", renderPaperLab, "Paper laboratory"),
       load("/api/trading-bots", renderTradingBots, "Trading bots"),
+      load("/api/revenue-buyback", renderRevenueBuybackExperiment, "Revenue-buyback experiment"),
       load("/api/filtered-alerts?limit=20", renderFilteredAlerts, "Filtered alerts"),
     ]);
     const failures = results.filter((result) => result.status === "rejected");

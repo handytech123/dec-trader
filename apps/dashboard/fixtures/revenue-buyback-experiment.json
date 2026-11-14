@@ -1,0 +1,51 @@
+{
+  "authority": "READ_ONLY_RESEARCH_EXPERIMENT",
+  "observedAt": "2026-10-26T23:00:00.000Z",
+  "strategy": {
+    "strategy_id": "CFIE_REVENUE_BUYBACK_DIVERGENCE",
+    "version": "1",
+    "status": "RESEARCH_ONLY",
+    "evaluations": 60,
+    "proposals": 12,
+    "latest_evaluation_at": "2026-10-26T22:59:00.000Z"
+  },
+  "feed": {
+    "snapshots": 600,
+    "tokens": 50,
+    "latest_observed_at": "2026-10-26T22:58:00.000Z"
+  },
+  "latestRanking": {
+    "ranking_run_id": "ranking_run_fixture",
+    "observed_at": "2026-10-26T22:58:00.000Z",
+    "candidate_count": 50,
+    "selected_count": 5,
+    "ranked_candidates": [
+      {
+        "rank": 1,
+        "candidateId": "FixtureMintOne",
+        "category": "Launchpad",
+        "score": 0.91,
+        "metrics": { "revenueGrowthRate": 0.42, "annualizedGrossBuybackYield": 0.31 }
+      },
+      {
+        "rank": 2,
+        "candidateId": "FixtureMintTwo",
+        "category": "Dexs",
+        "score": 0.78,
+        "metrics": { "revenueGrowthRate": 0.28, "annualizedGrossBuybackYield": 0.24 }
+      }
+    ],
+    "excluded_candidates": []
+  },
+  "scorecard": {
+    "open_positions": 5,
+    "closed_positions": 20,
+    "realized_pnl_usd": "412.50",
+    "wins": 12,
+    "losses": 8,
+    "gross_profit_usd": "730.00",
+    "gross_loss_usd": "317.50",
+    "profitFactor": 2.2992125984
+  },
+  "disclosure": "Fixture only. Backtest positions use normalized token units and modeled costs. They are not paper fills, live trades, or recommendations."
+}

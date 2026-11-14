@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "protocolSlug": "replace-with-defillama-slug",
+      "protocolName": "Operator-reviewed protocol name",
+      "candidateMint": "replace-with-verified-solana-token-mint",
+      "coingeckoId": "replace-with-coingecko-id",
+      "symbol": "TOKEN",
+      "category": "Launchpad",
+      "buybackMethodology": "Replace with a sourced description that explicitly says token buybacks.",
+      "programActiveFrom": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}

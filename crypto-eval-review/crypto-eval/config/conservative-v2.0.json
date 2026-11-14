@@ -1,0 +1,80 @@
+{
+  "version": "v2.0.0-conservative",
+  "name": "Conservative Risk Management",
+  "description": "Ultra-conservative configuration prioritizing capital preservation and risk management",
+  
+  "weights": {
+    "technology": 0.15,
+    "team": 0.20,
+    "traction": 0.20,
+    "tokenomics": 0.15,
+    "market": 0.10,
+    "risk": 0.20
+  },
+  
+  "categoryWeights": {
+    "technology": {
+      "codeQuality": 0.30,
+      "innovation": 0.20,
+      "smartContracts": 0.30,
+      "documentation": 0.20
+    },
+    "team": {
+      "teamVerification": 0.40,
+      "transparency": 0.30,
+      "communityEngagement": 0.15,
+      "fundingTransparency": 0.15
+    },
+    "traction": {
+      "activeUsers": 0.20,
+      "partnerships": 0.30,
+      "realWorldAdoption": 0.35,
+      "tvlVolume": 0.10,
+      "transactionVolume": 0.05
+    },
+    "tokenomics": {
+      "distributionFairness": 0.35,
+      "inflationMechanisms": 0.25,
+      "vestingSchedules": 0.25,
+      "incentiveAlignment": 0.15
+    },
+    "market": {
+      "whaleConcentration": 0.50,
+      "exchangeFlows": 0.25,
+      "stakingParticipation": 0.25
+    },
+    "risk": {
+      "amlKyc": 0.30,
+      "securityHistory": 0.35,
+      "regulatoryCompliance": 0.25,
+      "governanceProtection": 0.10
+    }
+  },
+  
+  "scaling": {
+    "technology": {
+      "baseMultiplier": 100,
+      "maxScore": 100
+    },
+    "team": {
+      "baseMultiplier": 110,
+      "maxScore": 110
+    },
+    "traction": {
+      "baseMultiplier": 90,
+      "maxScore": 100
+    },
+    "tokenomics": {
+      "baseMultiplier": 100,
+      "maxScore": 100
+    },
+    "market": {
+      "baseMultiplier": 90,
+      "maxScore": 100
+    },
+    "risk": {
+      "baseMultiplier": 120,
+      "maxScore": 120
+    }
+  }
+}

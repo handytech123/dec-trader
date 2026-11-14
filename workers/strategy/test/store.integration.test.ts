@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { deterministicDomainId } from "@autonomous-trading-lab/domain";
-import { ResearchDatabase } from "@autonomous-trading-lab/ingestion";
+import {
+  ResearchDatabase,
+  RevenueBuybackFundamentalsStore,
+} from "@autonomous-trading-lab/ingestion";
+import {
+  createRevenueBuybackDivergenceStrategy,
+  runStrategyProposalEvaluation,
+} from "@autonomous-trading-lab/strategy-sdk";
 import { StrategyProposalService } from "../src/service.js";
 import { PostgresStrategyStore } from "../src/store.js";
 
@@ -77,6 +84,137 @@ describe("strategy store", () => {
           latestEvaluationAt: "2026-10-12T00:00:00.000Z",
         },
       ]);
+    } finally {
+      await store.close();
+    }
+  }, 20_000);
+
+  it("bridges each revenue-buyback candidate into its isolated experiment", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "cfie-buyback-strategy-"));
+    temporaryDirectories.push(directory);
+    const migrations = new ResearchDatabase(directory);
+    await migrations.migrate(resolve(process.cwd(), "infra/postgres/migrations"));
+    await migrations.close();
+    const fundamentals = new RevenueBuybackFundamentalsStore(directory);
+    await fundamentals.persist([
+      {
+        provider: "DEFILLAMA_COINGECKO",
+        protocolSlug: "raydium-amm",
+        protocolName: "Raydium AMM",
+        candidateMint: "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+        coingeckoId: "raydium",
+        symbol: "RAY",
+        category: "Dexs",
+        observedAt: "2026-10-26T20:00:00.000Z",
+        protocolRevenue30dUsd: 2_000_000,
+        protocolRevenuePrior30dUsd: 1_500_000,
+        reportedBuyback30dUsd: 1_000_000,
+        reportedBuybackPrior30dUsd: 800_000,
+        circulatingMarketCapUsd: 100_000_000,
+        tokenPriceUsd: 1.5,
+        priceReturn30dBps: 500,
+        buybackMethodology: "Fees allocated to RAY token buybacks.",
+      },
+    ]);
+    await fundamentals.close();
+    let store = new PostgresStrategyStore(directory);
+    try {
+      const strategyVersionId = await store.registerStrategy({
+        strategyId: "CFIE_REVENUE_BUYBACK_DIVERGENCE",
+        version: "1",
+        status: "RESEARCH_ONLY",
+        moduleKey: "CFIE_REVENUE_BUYBACK_DIVERGENCE_V1",
+        configuration: { dataBridge: "REVENUE_BUYBACK_FUNDAMENTALS_V1" },
+        registeredAt: "2026-10-26T00:00:00.000Z",
+      });
+      const fundamentalConfig = {
+        strategyVersionId,
+        experimentId: deterministicDomainId("experiment", "buyback-integration"),
+        inputMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        requestedInputAtomic: "1000000",
+        proposalLifetimeSeconds: 300,
+        minimumRevenueGrowthRate: 0,
+        minimumBuybackGrowthRate: 0,
+        exitRevenueGrowthRate: 0,
+        exitBuybackGrowthRate: 0,
+        maximumMarketCapToAnnualizedBuybacks: 10,
+        maximumPricePremiumToRevenueGrowthBps: 0,
+      } as const;
+      const rankingConfig = {
+        fundamental: fundamentalConfig,
+        topN: 5,
+        weights: {
+          revenueGrowth: 0.25,
+          grossBuybackYield: 0.25,
+          buybackAcceleration: 0.2,
+          categoryRelativeValue: 0.2,
+          priceLag: 0.1,
+        },
+      } as const;
+      const strategy = createRevenueBuybackDivergenceStrategy(fundamentalConfig);
+      expect(
+        await store.enqueueLatestRevenueBuybackSnapshots(strategyVersionId, rankingConfig),
+      ).toHaveLength(1);
+      const service = new StrategyProposalService(
+        store,
+        new Map([["CFIE_REVENUE_BUYBACK_DIVERGENCE_V1", strategy]]),
+        "buyback-integration-owner",
+      );
+      expect(await service.runCycle()).toEqual({ claimed: 1, completed: 1, failed: 0 });
+      expect(await store.status()).toMatchObject({ evaluations: 1, proposals: 1 });
+
+      await store.close();
+      const rollover = new RevenueBuybackFundamentalsStore(directory);
+      await rollover.persist([
+        {
+          provider: "DEFILLAMA_COINGECKO",
+          protocolSlug: "raydium-amm",
+          protocolName: "Raydium AMM",
+          candidateMint: "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+          coingeckoId: "raydium",
+          symbol: "RAY",
+          category: "Dexs",
+          observedAt: "2026-10-26T21:00:00.000Z",
+          protocolRevenue30dUsd: 1_000_000,
+          protocolRevenuePrior30dUsd: 1_500_000,
+          reportedBuyback30dUsd: 500_000,
+          reportedBuybackPrior30dUsd: 800_000,
+          circulatingMarketCapUsd: 80_000_000,
+          tokenPriceUsd: 1.25,
+          priceReturn30dBps: -500,
+          buybackMethodology: "Fees allocated to RAY token buybacks.",
+        },
+      ]);
+      await rollover.close();
+      store = new PostgresStrategyStore(directory);
+      expect(
+        await store.enqueueLatestRevenueBuybackSnapshots(strategyVersionId, rankingConfig),
+      ).toHaveLength(1);
+      const exitJobs = await store.claimJobs("buyback-exit-owner", 10, 60_000);
+      expect(exitJobs).toHaveLength(1);
+      const exitJob = exitJobs[0];
+      expect(exitJob?.features).toMatchObject({
+        currentlyHeld: true,
+        backtestAction: "EXIT",
+      });
+      if (!exitJob) throw new Error("expected a revenue-buyback exit job");
+      const exitResult = await runStrategyProposalEvaluation(strategy, {
+        strategyVersionId,
+        context: {
+          evaluationId: exitJob.evaluationId,
+          evaluatedAt: exitJob.observedAt,
+          mode: exitJob.mode,
+          portfolioSnapshotId: exitJob.portfolioSnapshotId,
+          featureSnapshotId: exitJob.featureSnapshotId,
+        },
+        features: exitJob.features,
+      });
+      await store.completeJob(exitJob, "buyback-exit-owner", exitResult);
+      expect(await store.revenueBuybackBacktestScorecard()).toMatchObject({
+        openPositions: 0,
+        closedPositions: 1,
+        losses: 1,
+      });
     } finally {
       await store.close();
     }

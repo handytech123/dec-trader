@@ -18,6 +18,78 @@ import { deterministicDomainId } from "../src/ids.js";
 const hash = `sha256:${"a".repeat(64)}` as const;
 
 describe("CFIE durable repositories", () => {
+  it("claims newest normalization work without starving the oldest backlog", async () => {
+    const database = new ResearchDatabase("memory://");
+    try {
+      await database.migrate(
+        fileURLToPath(new URL("../../../infra/postgres/migrations/", import.meta.url)),
+      );
+      const storage = database.chainCollectionStorage(() => "2026-01-01T00:00:00.000Z");
+      for (let slot = 100; slot <= 104; slot += 1) {
+        await storage.append({
+          providerRef: `block-${String(slot)}`,
+          chain: "solana",
+          sequence: String(slot),
+          sourceTimestamp: "2026-01-01T00:00:00.000Z",
+          payload: { blockTime: slot },
+        });
+      }
+
+      const newest = await database.claimChainNormalizationJobs(
+        "2026-01-01T00:00:01.000Z",
+        1000,
+        2,
+        "NEWEST",
+      );
+      expect(newest.map((job) => Number(job.slot)).sort((left, right) => left - right)).toEqual([
+        103, 104,
+      ]);
+
+      const oldest = await database.claimChainNormalizationJobs(
+        "2026-01-01T00:00:01.000Z",
+        1000,
+        2,
+        "OLDEST",
+      );
+      expect(oldest.map((job) => Number(job.slot)).sort((left, right) => left - right)).toEqual([
+        100, 101,
+      ]);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it("selects fresh reconciliation work with an oldest-backlog reserve and finality cutoff", async () => {
+    const database = new ResearchDatabase("memory://");
+    try {
+      await database.migrate(
+        fileURLToPath(new URL("../../../infra/postgres/migrations/", import.meta.url)),
+      );
+      for (let slot = 100; slot <= 104; slot += 1) {
+        await database.persistFilteredTransaction({
+          providerId: "helius",
+          filterId: "priority-test-v1",
+          subscriptionId: 1,
+          slot: String(slot),
+          signature: `signature-${String(slot)}`,
+          receivedAt: `2026-01-01T00:00:0${String(slot - 100)}.000Z`,
+          commitment: "confirmed",
+          parserVersion: 1,
+          payload: { slot },
+        });
+      }
+
+      await expect(
+        database.pendingFilteredTransactions(2, "NEWEST", "2026-01-01T00:00:03.500Z"),
+      ).resolves.toMatchObject([{ slot: "103" }, { slot: "102" }]);
+      await expect(
+        database.pendingFilteredTransactions(2, "OLDEST", "2026-01-01T00:00:03.500Z"),
+      ).resolves.toMatchObject([{ slot: "100" }, { slot: "101" }]);
+    } finally {
+      await database.close();
+    }
+  });
+
   it("persists verified addresses and lossless filtered transactions", async () => {
     const database = new ResearchDatabase("memory://");
     try {
@@ -196,6 +268,44 @@ describe("CFIE durable repositories", () => {
         },
       ]);
       expect(await database.linkExistingFinalizedFilteredTransactions(10)).toBe(0);
+
+      const duplicateBlock = {
+        ...block,
+        providerRef: `${block.providerRef}:duplicate-response`,
+      };
+      const duplicateBatch = normalizeSolanaTransfers(duplicateBlock, "2026-01-01T00:00:03.000Z");
+      await expect(database.persistCapitalBatch(duplicateBlock, duplicateBatch)).resolves.toEqual({
+        rawObservationsInserted: 1,
+        rawBlocksInserted: 0,
+        assetsInserted: 0,
+        entitiesInserted: 0,
+        eventsInserted: 0,
+      });
+    } finally {
+      await database.close();
+    }
+  });
+
+  it("queues normalization only for the canonical raw block stored for a slot", async () => {
+    const database = new ResearchDatabase("memory://");
+    try {
+      await database.migrate(
+        fileURLToPath(new URL("../../../infra/postgres/migrations/", import.meta.url)),
+      );
+      const fixturePath = new URL(
+        "../../../packages/solana-normalization/fixtures/parsed-transfer-block.json",
+        import.meta.url,
+      );
+      // Repository-owned fixture path is constant and never accepts user input.
+      // eslint-disable-next-line security/detect-non-literal-fs-filename
+      const block = JSON.parse(await readFile(fixturePath, "utf8")) as RawBlock;
+      const storage = database.chainCollectionStorage(() => "2026-01-01T00:00:01.000Z");
+      await storage.append(block);
+      await storage.append({ ...block, providerRef: `${block.providerRef}:duplicate-response` });
+      const jobs = await database.claimChainNormalizationJobs("2026-01-01T00:00:02.000Z", 1000, 10);
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0]?.rawObjectHash).toBe(contentHash(block));
+      expect(jobs[0]?.parserVersion).toBe(4);
     } finally {
       await database.close();
     }
@@ -248,18 +358,46 @@ describe("CFIE durable repositories", () => {
         finalizedBlockHash: block.providerRef,
       });
       await expect(
-        database.linkExistingFinalizedFilteredTransactions(10, 3, "2026-01-01T00:00:06.000Z"),
+        database.linkExistingFinalizedFilteredTransactions(10, 4, "2026-01-01T00:00:06.000Z"),
       ).resolves.toBe(1);
       await expect(
-        database.linkExistingFinalizedFilteredTransactions(10, 3, "2026-01-01T00:00:07.000Z"),
+        database.linkExistingFinalizedFilteredTransactions(10, 4, "2026-01-01T00:00:07.000Z"),
       ).resolves.toBe(0);
       const linked = await database.filteredTransactionNormalization(
         "helius",
         "verified-entities-v1",
         "signature-sol",
-        3,
+        4,
       );
       expect(linked?.eventCount).toBe(1);
+      const filteredPrune = await database.pruneNormalizedFilteredTransactionPayloads(
+        10,
+        "2026-01-01T00:00:07.500Z",
+      );
+      expect(filteredPrune).toMatchObject({
+        transactionsPruned: 1,
+        rawObjectsPruned: 1,
+      });
+      await expect(
+        database.pruneNormalizedFilteredTransactionPayloads(10, "2026-01-01T00:00:07.600Z"),
+      ).resolves.toMatchObject({ transactionsPruned: 0, rawObjectsPruned: 0 });
+      await database.persistSolanaOwnerExtraction(
+        job.rawObjectHash,
+        [],
+        "2026-01-01T00:00:08.000Z",
+      );
+      const prune = await database.pruneProcessedRawPayloads(10, "2026-01-01T00:00:09.000Z");
+      expect(prune.objectsPruned).toBe(1);
+      expect(prune.compressedBytesPruned).toBeGreaterThan(0);
+      await expect(database.rawObject(job.rawObjectHash)).resolves.toBeUndefined();
+      await expect(
+        database.filteredTransactionNormalization(
+          "helius",
+          "verified-entities-v1",
+          "signature-sol",
+          4,
+        ),
+      ).resolves.toMatchObject({ rawBlockHash: job.rawObjectHash, eventCount: 1 });
     } finally {
       await database.close();
     }
@@ -703,6 +841,21 @@ describe("CFIE durable repositories", () => {
         activeMarketIncidents: 0,
         reasons: [],
       });
+      for (let slot = 2; slot <= 5; slot += 1) {
+        await storage.append({
+          providerRef: `solana:slot:${String(slot)}:block`,
+          chain: "solana",
+          sequence: String(slot),
+          sourceTimestamp: "2026-01-01T00:00:00.000Z",
+          payload: { transactions: [] },
+        });
+      }
+      await expect(
+        database.operationalHealth("2026-01-01T00:00:30.000Z", 300, 4),
+      ).resolves.toMatchObject({
+        status: "DEGRADED",
+        reasons: ["normalization queue exceeds its operating threshold"],
+      });
     } finally {
       await database.close();
     }
@@ -740,6 +893,14 @@ describe("CFIE durable repositories", () => {
         assetsInserted: batch.assets.length,
         entitiesInserted: batch.entities.length,
         eventsInserted: batch.events.length,
+      });
+      const laterBatch = normalizeSolanaTransfers(block, "2026-01-01T00:00:02.000Z");
+      await expect(database.persistCapitalBatch(block, laterBatch)).resolves.toEqual({
+        rawObservationsInserted: 0,
+        rawBlocksInserted: 0,
+        assetsInserted: 0,
+        entitiesInserted: 0,
+        eventsInserted: 0,
       });
       await expect(database.persistCapitalBatch(block, batch)).resolves.toEqual({
         rawObservationsInserted: 0,

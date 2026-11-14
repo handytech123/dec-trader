@@ -33,7 +33,9 @@ $plainBytes = [System.Security.Cryptography.ProtectedData]::Unprotect(
 try {
   $password = [System.Text.Encoding]::Unicode.GetString($plainBytes)
   $encodedPassword = [System.Uri]::EscapeDataString($password)
-  $env:CFIE_DATABASE_URL = "postgresql://cfie_app:$encodedPassword@127.0.0.1:5432/cfie_research"
+  $databaseHost = if ([string]::IsNullOrWhiteSpace($env:CFIE_DATABASE_HOST)) { "127.0.0.1" } else { $env:CFIE_DATABASE_HOST }
+  if ($databaseHost -notmatch '^[A-Za-z0-9.-]+$') { throw "CFIE database host is invalid" }
+  $env:CFIE_DATABASE_URL = "postgresql://cfie_app:$encodedPassword@${databaseHost}:5432/cfie_research"
   $password = $null
   $encodedPassword = $null
 

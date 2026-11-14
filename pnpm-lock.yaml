@@ -80,6 +80,9 @@ importers:
       '@autonomous-trading-lab/domain':
         specifier: workspace:*
         version: link:../domain
+      '@autonomous-trading-lab/strategy-sdk':
+        specifier: workspace:*
+        version: link:../strategy-sdk
       decimal.js:
         specifier: 'catalog:'
         version: 10.6.0
@@ -380,6 +383,9 @@ importers:
 
   workers/strategy:
     dependencies:
+      '@autonomous-trading-lab/backtest':
+        specifier: workspace:*
+        version: link:../../packages/backtest
       '@autonomous-trading-lab/domain':
         specifier: workspace:*
         version: link:../../packages/domain

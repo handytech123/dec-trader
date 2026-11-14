@@ -1,0 +1,52 @@
+{
+  "version": "v3.0.0-experimental", 
+  "name": "Aggressive Growth Thresholds",
+  "description": "Lower thresholds optimized for identifying high-growth opportunities",
+  
+  "recommendations": {
+    "strongBuy": 70,
+    "buy": 55,
+    "hold": 35,
+    "sell": 20,
+    "strongSell": 0
+  },
+  
+  "confidence": {
+    "high": {
+      "minCompletionRatio": 0.8,
+      "minCriticalFields": 6
+    },
+    "medium": {
+      "minCompletionRatio": 0.6,
+      "minCriticalFields": 4
+    },
+    "low": {
+      "minCompletionRatio": 0.4,
+      "minCriticalFields": 3
+    },
+    "veryLow": {
+      "minCompletionRatio": 0.0,
+      "minCriticalFields": 0
+    }
+  },
+  
+  "riskOverrides": {
+    "criticalRiskFactors": 8,
+    "highRiskFactors": 6,
+    "moderateRiskFactors": 4,
+    "actions": {
+      "criticalRiskFactors": "sell",
+      "highRiskFactors": "hold", 
+      "moderateRiskFactors": "buy"
+    }
+  },
+  
+  "categoryMinimums": {
+    "technology": 15,
+    "team": 10,
+    "traction": 20,
+    "tokenomics": 10,
+    "market": 5,
+    "risk": 15
+  }
+}

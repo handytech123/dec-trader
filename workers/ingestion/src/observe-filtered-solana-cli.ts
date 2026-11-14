@@ -40,6 +40,9 @@ async function main(): Promise<void> {
   const maximumMessages = boundedInteger("--max-messages", 100_000, 1, 1_000_000);
   const maximumBytes = boundedInteger("--max-bytes", 250_000_000, 1_000_000, 1_000_000_000);
   const maximumReconnects = boundedInteger("--max-reconnects", 10, 0, 100);
+  const transactionDetails = option("--transaction-details") ?? "accounts";
+  if (transactionDetails !== "accounts" && transactionDetails !== "full")
+    throw new Error("--transaction-details must be accounts or full");
   const filterId = option("--filter-id") ?? "solana-core-programs-v1";
   const invocationDirectory = process.env.INIT_CWD ?? process.cwd();
   const entityManifestPath = option("--entity-manifest");
@@ -69,13 +72,16 @@ async function main(): Promise<void> {
   const deadline = Date.now() + durationSeconds * 1000;
   let reconnectCount = 0;
   let acknowledgedConnections = 0;
+  let acknowledgedSlotConnections = 0;
+  let lastSlotCheckpointAtMs = 0;
   const byteBudget = { receivedBytes: 0, limitReached: false };
 
   try {
     while (Date.now() < deadline && accepted < maximumMessages) {
       let writeQueue = Promise.resolve();
       let terminalError: Error | undefined;
-      let subscriptionAccepted = false;
+      let transactionSubscriptionAccepted = false;
+      let slotSubscriptionAccepted = false;
       const connectedAt = new Date().toISOString();
       const socket = new WebSocket(endpointUrl);
       const closeSocket = (code: number, reason: string): void => {
@@ -88,7 +94,12 @@ async function main(): Promise<void> {
       try {
         await new Promise<void>((resolveSocket, rejectSocket) => {
           socket.addEventListener("open", () => {
-            socket.send(JSON.stringify(transactionSubscribeRequest({ filterId, accountInclude })));
+            socket.send(
+              JSON.stringify(
+                transactionSubscribeRequest({ filterId, accountInclude }, 1, transactionDetails),
+              ),
+            );
+            socket.send(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "slotSubscribe" }));
           });
           socket.addEventListener("message", (event) => {
             let payload: unknown;
@@ -105,12 +116,49 @@ async function main(): Promise<void> {
               if (typeof payload !== "object" || payload === null) return;
               if ("error" in payload) throw new Error("filtered subscription was rejected");
               if ("result" in payload && "id" in payload) {
-                subscriptionAccepted = true;
-                acknowledgedConnections += 1;
+                const responseId = (payload as { readonly id?: unknown }).id;
+                if (responseId === 1) {
+                  transactionSubscriptionAccepted = true;
+                  acknowledgedConnections += 1;
+                }
+                if (responseId === 2) {
+                  slotSubscriptionAccepted = true;
+                  acknowledgedSlotConnections += 1;
+                }
                 return;
               }
               if (!("method" in payload)) return;
-              if (!subscriptionAccepted)
+              const method = (payload as { readonly method?: unknown }).method;
+              if (method === "slotNotification") {
+                if (!slotSubscriptionAccepted)
+                  throw new Error("slot notification arrived before subscription acknowledgement");
+                const slot = (
+                  payload as {
+                    readonly params?: { readonly result?: { readonly slot?: unknown } };
+                  }
+                ).params?.result?.slot;
+                if (typeof slot !== "number" || !Number.isSafeInteger(slot) || slot < 0)
+                  throw new Error("filtered slot notification is invalid");
+                const checkpointSlot = String(Math.max(Number(highestSlot ?? 0), slot));
+                highestSlot = checkpointSlot;
+                const checkpointAtMs = Date.now();
+                if (checkpointAtMs - lastSlotCheckpointAtMs >= 15_000) {
+                  lastSlotCheckpointAtMs = checkpointAtMs;
+                  const updatedAt = new Date(checkpointAtMs).toISOString();
+                  writeQueue = writeQueue.then(() =>
+                    database.upsertFilteredStreamCheckpoint({
+                      providerId: "helius-enhanced-websocket",
+                      filterId,
+                      highestReceivedSlot: checkpointSlot,
+                      reconnectCount,
+                      lastConnectedAt: connectedAt,
+                      updatedAt,
+                    }),
+                  );
+                }
+                return;
+              }
+              if (!transactionSubscriptionAccepted)
                 throw new Error("notification arrived before subscription acknowledgement");
               if (accepted >= maximumMessages) return;
               accepted += 1;
@@ -174,8 +222,10 @@ async function main(): Promise<void> {
     }
     if (acknowledgedConnections === 0)
       throw new Error("filtered subscription ended without provider acknowledgement");
+    if (acknowledgedSlotConnections === 0)
+      throw new Error("slot subscription ended without provider acknowledgement");
     process.stdout.write(
-      `${JSON.stringify({ mode: "READ_ONLY_FILTERED_OBSERVATION", filterId, startedAt, completedAt: new Date().toISOString(), accountIncludeCount: accountInclude.length, acknowledgedConnections, accepted, inserted, receivedBytes: byteBudget.receivedBytes, byteLimitReached: byteBudget.limitReached, highestSlot, reconnectCount })}\n`,
+      `${JSON.stringify({ mode: "READ_ONLY_FILTERED_OBSERVATION", filterId, transactionDetails, startedAt, completedAt: new Date().toISOString(), accountIncludeCount: accountInclude.length, acknowledgedConnections, acknowledgedSlotConnections, accepted, inserted, receivedBytes: byteBudget.receivedBytes, byteLimitReached: byteBudget.limitReached, highestSlot, reconnectCount })}\n`,
     );
   } finally {
     await database.close();

@@ -9,11 +9,14 @@ import {
   createLiquidityConfirmedBreakoutStrategy,
   createPostFlowContinuationStrategy,
   createPostFlowReversalStrategy,
+  createRevenueBuybackDivergenceStrategy,
   createResponseFailureStrategy,
+  createShadowPipelineReferenceStrategy,
   type StrategyModule,
 } from "@autonomous-trading-lab/strategy-sdk";
 import { StrategyProposalService } from "./service.js";
 import { PostgresStrategyStore } from "./store.js";
+import { researchExperimentSeed, RESEARCH_STRATEGY_CATALOG } from "./strategy-catalog.js";
 
 const option = (name: string): string | undefined => {
   const index = process.argv.indexOf(name);
@@ -41,6 +44,23 @@ async function main(): Promise<void> {
       moduleKey: "NO_TRADE_BASELINE_V1",
       configuration: { purpose: "pipeline-control" },
       registeredAt: "2026-10-12T00:00:00.000Z",
+    });
+    const shadowReferenceVersionId = await store.registerStrategy({
+      strategyId: "CFIE_SHADOW_PIPELINE_REFERENCE",
+      version: "2",
+      status: "SHADOW_ELIGIBLE",
+      moduleKey: "CFIE_SHADOW_PIPELINE_REFERENCE_V2",
+      configuration: {
+        purpose: "PROPOSAL_LEDGER_VALIDATION_ONLY",
+        predictiveClaim: false,
+        cadenceMinutes: 5,
+        proposalWindowSeconds: 30,
+        minimumQualityScore: 0.7,
+        maximumUncertaintyBps: 100,
+        uncertaintyPolicy: "ALLOW_UNAVAILABLE_REJECT_KNOWN_EXCESSIVE",
+        paperEligible: false,
+      },
+      registeredAt: "2026-11-04T00:00:00.000Z",
     });
     const responseFailureVersionId = await store.registerStrategy({
       strategyId: "CFIE_RESPONSE_FAILURE",
@@ -126,6 +146,19 @@ async function main(): Promise<void> {
       },
       registeredAt: "2026-10-14T00:00:00.000Z",
     });
+    const revenueBuybackVersionId = await store.registerStrategy({
+      strategyId: "CFIE_REVENUE_BUYBACK_DIVERGENCE",
+      version: "1",
+      status: "RESEARCH_ONLY",
+      moduleKey: "CFIE_REVENUE_BUYBACK_DIVERGENCE_V1",
+      configuration: {
+        thesis: "GROWING_REVENUE_FUNDED_BUYBACKS_WITH_PRICE_LAG",
+        dataBridge: "REVENUE_BUYBACK_FUNDAMENTALS_V1",
+        universeGate: "ACTIVE_BUYBACKS_FUNDED_BY_PROTOCOL_REVENUE",
+        signalPolicy: "TRANSCRIPT_FAITHFUL_NO_AUXILIARY_GATES",
+      },
+      registeredAt: "2026-10-26T00:00:00.000Z",
+    });
     const commonResearchConfig = {
       inputMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       outputMint: "So11111111111111111111111111111111111111112",
@@ -137,7 +170,10 @@ async function main(): Promise<void> {
     } as const;
     const responseFailure = createResponseFailureStrategy({
       strategyVersionId: responseFailureVersionId,
-      experimentId: deterministicDomainId("experiment", "cfie-response-failure-v1"),
+      experimentId: deterministicDomainId(
+        "experiment",
+        researchExperimentSeed("CFIE_RESPONSE_FAILURE"),
+      ),
       inputMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       outputMint: "So11111111111111111111111111111111111111112",
       requestedInputAtomic: "1000000",
@@ -148,7 +184,10 @@ async function main(): Promise<void> {
     const flowMomentum = createFlowConfirmedMomentumStrategy({
       ...commonResearchConfig,
       strategyVersionId: flowMomentumVersionId,
-      experimentId: deterministicDomainId("experiment", "cfie-flow-confirmed-momentum-v1"),
+      experimentId: deterministicDomainId(
+        "experiment",
+        researchExperimentSeed("CFIE_FLOW_CONFIRMED_MOMENTUM"),
+      ),
       minimumReturn5mBps: 20,
       minimumVolumeAcceleration: 1.2,
       minimumLiquidityScore: 0.7,
@@ -158,7 +197,10 @@ async function main(): Promise<void> {
     const continuation = createPostFlowContinuationStrategy({
       ...commonResearchConfig,
       strategyVersionId: continuationVersionId,
-      experimentId: deterministicDomainId("experiment", "cfie-post-flow-continuation-v1"),
+      experimentId: deterministicDomainId(
+        "experiment",
+        researchExperimentSeed("CFIE_POST_FLOW_CONTINUATION"),
+      ),
       minimumFlowMagnitudeZScore: 2,
       minimumConfirmationReturnBps: 10,
       minimumVolumeAcceleration: 1.2,
@@ -169,7 +211,10 @@ async function main(): Promise<void> {
     const reversal = createPostFlowReversalStrategy({
       ...commonResearchConfig,
       strategyVersionId: reversalVersionId,
-      experimentId: deterministicDomainId("experiment", "cfie-post-flow-reversal-v1"),
+      experimentId: deterministicDomainId(
+        "experiment",
+        researchExperimentSeed("CFIE_POST_FLOW_REVERSAL"),
+      ),
       minimumFlowMagnitudeZScore: 2,
       maximumShockReturnBps: -40,
       minimumRecoveryReturnBps: 10,
@@ -180,7 +225,10 @@ async function main(): Promise<void> {
     const breakout = createLiquidityConfirmedBreakoutStrategy({
       ...commonResearchConfig,
       strategyVersionId: breakoutVersionId,
-      experimentId: deterministicDomainId("experiment", "cfie-liquidity-breakout-v1"),
+      experimentId: deterministicDomainId(
+        "experiment",
+        researchExperimentSeed("CFIE_LIQUIDITY_CONFIRMED_BREAKOUT"),
+      ),
       minimumBreakoutBps: 30,
       minimumVolumeAcceleration: 1.3,
       minimumDepthRetentionScore: 0.75,
@@ -191,7 +239,10 @@ async function main(): Promise<void> {
     const dislocation = createCrossVenueDislocationStrategy({
       ...commonResearchConfig,
       strategyVersionId: dislocationVersionId,
-      experimentId: deterministicDomainId("experiment", "cfie-cross-venue-dislocation-v1"),
+      experimentId: deterministicDomainId(
+        "experiment",
+        researchExperimentSeed("CFIE_CROSS_VENUE_DISLOCATION"),
+      ),
       minimumDexDiscountBps: 40,
       minimumExecutableEdgeBps: 15,
       minimumReferenceConfidence: 0.9,
@@ -201,13 +252,56 @@ async function main(): Promise<void> {
     const meanReversion = createFlowAwareMeanReversionStrategy({
       ...commonResearchConfig,
       strategyVersionId: meanReversionVersionId,
-      experimentId: deterministicDomainId("experiment", "cfie-flow-aware-mean-reversion-v1"),
+      experimentId: deterministicDomainId(
+        "experiment",
+        researchExperimentSeed("CFIE_FLOW_AWARE_MEAN_REVERSION"),
+      ),
       minimumNegativeDeviationBps: 50,
       minimumRecoveryBps: 10,
       minimumProtocolFlowZScore: 0,
       minimumLiquidityScore: 0.75,
       maximumSpreadBps: 20,
     });
+    const revenueBuybackConfig = {
+      strategyVersionId: revenueBuybackVersionId,
+      experimentId: deterministicDomainId(
+        "experiment",
+        researchExperimentSeed("CFIE_REVENUE_BUYBACK_DIVERGENCE"),
+      ),
+      inputMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      requestedInputAtomic: "1000000",
+      proposalLifetimeSeconds: 86_400,
+      minimumRevenueGrowthRate: 0,
+      minimumBuybackGrowthRate: 0,
+      exitRevenueGrowthRate: 0,
+      exitBuybackGrowthRate: 0,
+      maximumMarketCapToAnnualizedBuybacks: 10,
+      maximumPricePremiumToRevenueGrowthBps: 0,
+    } as const;
+    const revenueBuyback = createRevenueBuybackDivergenceStrategy(revenueBuybackConfig);
+    const shadowReference = createShadowPipelineReferenceStrategy({
+      strategyVersionId: shadowReferenceVersionId,
+      experimentId: deterministicDomainId("experiment", "cfie-shadow-pipeline-reference-v2"),
+      inputMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      outputMint: "So11111111111111111111111111111111111111112",
+      requestedInputAtomic: "1000000",
+      cadenceMinutes: 5,
+      proposalWindowSeconds: 30,
+      proposalLifetimeSeconds: 60,
+      minimumQualityScore: 0.7,
+      maximumUncertaintyBps: 100,
+    });
+    const revenueBuybackRankingConfig = {
+      fundamental: revenueBuybackConfig,
+      topN: 5,
+      weights: {
+        revenueGrowth: 0.25,
+        grossBuybackYield: 0.25,
+        buybackAcceleration: 0.2,
+        categoryRelativeValue: 0.2,
+        priceLag: 0.1,
+      },
+    } as const;
     const modules = new Map<string, StrategyModule>([
       ["NO_TRADE_BASELINE_V1", noTradeBaseline],
       ["CFIE_RESPONSE_FAILURE_V1", responseFailure],
@@ -217,9 +311,11 @@ async function main(): Promise<void> {
       ["CFIE_LIQUIDITY_CONFIRMED_BREAKOUT_V1", breakout],
       ["CFIE_CROSS_VENUE_DISLOCATION_V1", dislocation],
       ["CFIE_FLOW_AWARE_MEAN_REVERSION_V1", meanReversion],
+      ["CFIE_REVENUE_BUYBACK_DIVERGENCE_V1", revenueBuyback],
+      ["CFIE_SHADOW_PIPELINE_REFERENCE_V2", shadowReference],
     ]);
     const service = new StrategyProposalService(store, modules, randomUUID());
-    const researchStrategyVersionIds = [
+    const marketResearchStrategyVersionIds = [
       responseFailureVersionId,
       flowMomentumVersionId,
       continuationVersionId,
@@ -228,6 +324,18 @@ async function main(): Promise<void> {
       dislocationVersionId,
       meanReversionVersionId,
     ];
+    const registeredResearchStrategyVersionIds = [
+      ...marketResearchStrategyVersionIds,
+      revenueBuybackVersionId,
+    ];
+    const missingModules = RESEARCH_STRATEGY_CATALOG.filter(
+      (entry) => !modules.has(entry.moduleKey),
+    );
+    if (
+      missingModules.length > 0 ||
+      registeredResearchStrategyVersionIds.length !== RESEARCH_STRATEGY_CATALOG.length
+    )
+      throw new Error("research strategy catalog is not fully registered");
     const maximumCycles = Number(option("--maximum-cycles") ?? "1");
     const intervalSeconds = Number(option("--interval-seconds") ?? "10");
     if (!Number.isInteger(maximumCycles) || maximumCycles < 1)
@@ -238,15 +346,31 @@ async function main(): Promise<void> {
       const bridgedSnapshotId = process.argv.includes("--bridge-cfie-control")
         ? await store.enqueueLatestCfieControlSnapshot(controlStrategyVersionId)
         : null;
+      const bridgedShadowReferenceSnapshotId = process.argv.includes("--bridge-cfie-control")
+        ? await store.enqueueLatestCfieControlSnapshot(shadowReferenceVersionId)
+        : null;
       const bridgedResearchSnapshotIds = process.argv.includes("--bridge-cfie-research")
-        ? await store.enqueueLatestCfieResearchSnapshot(researchStrategyVersionIds)
+        ? await store.enqueueLatestCfieResearchSnapshot(marketResearchStrategyVersionIds)
         : [];
-      const cycleResult = await service.runCycle(10);
+      const bridgedRevenueBuybackSnapshotIds = process.argv.includes("--bridge-cfie-research")
+        ? await store.enqueueLatestRevenueBuybackSnapshots(
+            revenueBuybackVersionId,
+            revenueBuybackRankingConfig,
+          )
+        : [];
+      const cycleResult = await service.runCycle(
+        Math.max(
+          10,
+          1 + bridgedResearchSnapshotIds.length + bridgedRevenueBuybackSnapshotIds.length,
+        ),
+      );
       process.stdout.write(
         `${JSON.stringify({
           authority: "PAPER_PROPOSAL_ONLY",
           bridgedSnapshotId,
+          bridgedShadowReferenceSnapshotId,
           bridgedResearchSnapshotIds,
+          bridgedRevenueBuybackSnapshotIds,
           cycleResult,
           status: await store.status(),
           comparison: await store.comparison(),

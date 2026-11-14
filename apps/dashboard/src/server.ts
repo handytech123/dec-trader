@@ -84,6 +84,7 @@ let entityCandidateCache:
       readonly protocolResearch: Awaited<ReturnType<ResearchDatabase["pumpSwapProtocolReadiness"]>>;
     }
   | undefined;
+let entityCandidateInFlight: Promise<NonNullable<typeof entityCandidateCache>> | undefined;
 
 let cfieReportCache:
   | {
@@ -262,6 +263,20 @@ const server = createServer((request, response) => {
       });
     return;
   }
+  if (url.pathname === "/api/revenue-buyback") {
+    void database
+      .revenueBuybackExperimentReport()
+      .then((report) => {
+        json(response, 200, report);
+      })
+      .catch((error: unknown) => {
+        json(response, 500, {
+          error:
+            error instanceof Error ? error.message : "Unable to read revenue-buyback experiment",
+        });
+      });
+    return;
+  }
   if (url.pathname === "/api/phase-two") {
     void Promise.all([database.phaseTwoResearchStatus(), database.marketResponseFailureCoverage()])
       .then(([status, responseFailureCoverage]) => {
@@ -351,41 +366,50 @@ const server = createServer((request, response) => {
       });
       return;
     }
-    const generatedAt = new Date(now).toISOString();
-    void Promise.all([
-      database.entityVerificationCandidates(generatedAt, 1_000, 25),
-      database.latestEntityVerificationReviews(1_000),
-      database.entityAttributionQualityReport(generatedAt),
-      database.pumpSwapFlowSummary(),
-      database.pumpSwapProtocolReadiness(),
-    ])
-      .then(([discovered, reviews, quality, protocolFlow, protocolResearch]) => {
-        const reviewByAddress = new Map(reviews.map((review) => [review.address, review]));
-        const candidates = discovered.map((candidate) => ({
-          ...candidate,
-          reviewStatus: candidate.address
-            ? (reviewByAddress.get(candidate.address)?.status ?? "PENDING")
-            : "PENDING",
-          latestReview: candidate.address ? reviewByAddress.get(candidate.address) : undefined,
+    const candidateRequest =
+      entityCandidateInFlight ??
+      (entityCandidateInFlight = Promise.all([
+        database.entityVerificationCandidates(new Date(now).toISOString(), 1_000, 25),
+        database.latestEntityVerificationReviews(1_000),
+        database.entityAttributionQualityReport(new Date(now).toISOString()),
+        database.pumpSwapFlowSummary(),
+        database.pumpSwapProtocolReadiness(),
+      ])
+        .then(([discovered, reviews, quality, protocolFlow, protocolResearch]) => {
+          const reviewByAddress = new Map(reviews.map((review) => [review.address, review]));
+          const candidates = discovered.map((candidate) => ({
+            ...candidate,
+            reviewStatus: candidate.address
+              ? (reviewByAddress.get(candidate.address)?.status ?? "PENDING")
+              : "PENDING",
+            latestReview: candidate.address ? reviewByAddress.get(candidate.address) : undefined,
+          }));
+          const cache = {
+            generatedAt: new Date(now).toISOString(),
+            expiresAt: now + 300_000,
+            candidates,
+            quality,
+            protocolFlow,
+            protocolResearch,
+          };
+          entityCandidateCache = cache;
+          return cache;
+        })
+        .finally(() => {
+          entityCandidateInFlight = undefined;
         }));
-        entityCandidateCache = {
-          generatedAt,
-          expiresAt: now + 300_000,
-          candidates,
-          quality,
-          protocolFlow,
-          protocolResearch,
-        };
+    void candidateRequest
+      .then((cache) => {
         json(response, 200, {
           authority: "READ_ONLY_ENTITY_DISCOVERY",
-          generatedAt,
+          generatedAt: cache.generatedAt,
           cached: false,
           warning:
             "Behavior heuristics are not identity claims. UNKNOWN remains UNKNOWN without sourced evidence.",
-          candidates,
-          quality,
-          protocolFlow,
-          protocolResearch,
+          candidates: cache.candidates,
+          quality: cache.quality,
+          protocolFlow: cache.protocolFlow,
+          protocolResearch: cache.protocolResearch,
         });
       })
       .catch((error: unknown) => {
@@ -426,6 +450,7 @@ process.once("SIGINT", shutdown);
 process.once("SIGTERM", shutdown);
 server.listen(port, host, () => {
   process.stdout.write(`DEX research dashboard: http://${host}:${String(port)}\n`);
-  // Warm and coalesce the expensive aggregate report before the first browser refresh.
-  void refreshCfieReport().catch(() => undefined);
+  // A durable report is loaded above when available. Do not automatically launch the
+  // expensive full aggregate on startup: large research clusters must prioritize health
+  // and storage supervision. An explicit /api/cfie request still refreshes it in background.
 });

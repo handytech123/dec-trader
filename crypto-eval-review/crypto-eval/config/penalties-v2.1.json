@@ -1,0 +1,63 @@
+{
+  "version": "v2.1.0",
+  "name": "Institutional Risk Penalties",
+  "description": "Conservative penalty structure emphasizing risk management and data quality",
+  
+  "confidence": {
+    "high": 1.00,
+    "medium": 0.95,
+    "low": 0.85,
+    "veryLow": 0.70
+  },
+  
+  "riskMultipliers": {
+    "lowRisk": 1.00,
+    "mediumRisk": 0.90,
+    "highRisk": 0.75,
+    "criticalRisk": 0.50
+  },
+  
+  "concentrationThresholds": {
+    "whale": 3.5,
+    "team": 4.0,
+    "earlyInvestor": 3.0
+  },
+  
+  "hazardPenalties": {
+    "enabled": true,
+    "convexFunction": "quadratic",
+    "maxPenalty": 1.00,
+    "formula": "-(worst_hazard^2) / 25"
+  },
+  
+  "dataQuality": {
+    "incompletePenalty": 0.85,
+    "minFieldsRequired": 15,
+    "criticalFieldsMissing": 0.70
+  },
+  
+  "marketConditions": {
+    "bearMarket": 0.90,
+    "bullMarket": 1.05,
+    "volatileMarket": 0.85,
+    "stableMarket": 1.00
+  },
+  
+  "categorySpecific": {
+    "technology": {
+      "noAudit": 0.80,
+      "experimentalTech": 0.85,
+      "legacyTech": 0.90
+    },
+    "team": {
+      "anonymous": 0.70,
+      "newTeam": 0.85,
+      "unverified": 0.80
+    },
+    "tokenomics": {
+      "highInflation": 0.75,
+      "unfairDistribution": 0.70,
+      "majorUnlocks": 0.60
+    }
+  }
+}

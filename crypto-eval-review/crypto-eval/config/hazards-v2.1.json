@@ -1,0 +1,100 @@
+{
+  "version": "v2.1.0",
+  "name": "Risk Hazard Configuration",
+  "description": "Configuration for the 6-factor risk hazard assessment system",
+  
+  "hazardWeights": {
+    "liquidity": 1.0,
+    "unlock": 1.2,
+    "centralization": 1.1,
+    "regulatory": 1.3,
+    "keyperson": 0.9,
+    "contract": 1.0
+  },
+  
+  "penaltyFunction": {
+    "type": "convex",
+    "formula": "-(max_hazard^2) / 25",
+    "alternativeFormula": "weighted",
+    "maxPenalty": 1.00
+  },
+  
+  "hazardThresholds": {
+    "liquidity": {
+      "critical": 5,
+      "high": 4,
+      "medium": 3,
+      "low": 2,
+      "minimal": 1
+    },
+    "unlock": {
+      "critical": 5,
+      "high": 4,
+      "medium": 3,
+      "low": 2,
+      "minimal": 1
+    },
+    "centralization": {
+      "critical": 5,
+      "high": 4,
+      "medium": 3,
+      "low": 2,
+      "minimal": 1
+    },
+    "regulatory": {
+      "critical": 5,
+      "high": 4,
+      "medium": 3,
+      "low": 2,
+      "minimal": 1
+    },
+    "keyperson": {
+      "critical": 5,
+      "high": 4,
+      "medium": 3,
+      "low": 2,
+      "minimal": 1
+    },
+    "contract": {
+      "critical": 5,
+      "high": 4,
+      "medium": 3,
+      "low": 2,
+      "minimal": 1
+    }
+  },
+  
+  "assessmentRules": {
+    "liquidity": {
+      "volumeThresholds": [10000, 100000, 1000000, 10000000],
+      "spreadThresholds": [0.10, 0.05, 0.02, 0.01],
+      "exchangeThresholds": [1, 3, 5, 10],
+      "depthThresholds": [10000, 50000, 200000, 1000000]
+    },
+    "unlock": {
+      "fdvMcRatios": [20, 10, 5, 2],
+      "unlockPercentages": [0.30, 0.20, 0.10, 0.05],
+      "inflationRates": [2.0, 1.0, 0.5, 0.1]
+    },
+    "centralization": {
+      "whaleConcentrations": [0.80, 0.60, 0.40, 0.20],
+      "validatorCounts": [10, 50, 100, 500],
+      "giniCoefficients": [0.90, 0.70, 0.50, 0.30]
+    },
+    "regulatory": {
+      "jurisdictionRisks": [1.0, 0.7, 0.4, 0.1],
+      "complianceScores": [1, 2, 3, 4],
+      "pressureLevels": [4, 3, 2, 1]
+    },
+    "keyperson": {
+      "transparencyLevels": [1, 2, 3, 4],
+      "stabilityScores": [1, 2, 3, 4],
+      "dependencyRisks": [4, 3, 2, 1]
+    },
+    "contract": {
+      "auditScores": [1, 2, 3, 4],
+      "complexityLevels": [5, 4, 3, 2],
+      "maturityScores": [1, 2, 3, 4]
+    }
+  }
+}

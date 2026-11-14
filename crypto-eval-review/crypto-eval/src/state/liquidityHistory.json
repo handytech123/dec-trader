@@ -1,0 +1,2711 @@
+{
+  "_migrationComplete": true,
+  "币安人生": {
+    "symbol": "币安人生",
+    "lastStateChangeTimestamp": 1768562479830,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450043008,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.3652347964574146,
+        "liquidityUsd": 5455929.51
+      },
+      {
+        "timestamp": 1768461134669,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.37011434651275793,
+        "liquidityUsd": 5383735.41
+      },
+      {
+        "timestamp": 1768461217733,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.3702966381381064,
+        "liquidityUsd": 5381075.23
+      },
+      {
+        "timestamp": 1768461221528,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.3702966381381064,
+        "liquidityUsd": 5381075.23
+      },
+      {
+        "timestamp": 1768461230895,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.3702966381381064,
+        "liquidityUsd": 5381075.23
+      },
+      {
+        "timestamp": 1768461232490,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.3702966381381064,
+        "liquidityUsd": 5381075.23
+      },
+      {
+        "timestamp": 1768461234446,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.3702966381381064,
+        "liquidityUsd": 5381075.23
+      },
+      {
+        "timestamp": 1768461251314,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.3702851691243814,
+        "liquidityUsd": 5381242.52
+      },
+      {
+        "timestamp": 1768485195124,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.35331818401533915,
+        "liquidityUsd": 5640620.06
+      },
+      {
+        "timestamp": 1768485205704,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.35331818401533915,
+        "liquidityUsd": 5640620.06
+      },
+      {
+        "timestamp": 1768485207453,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.35331818401533915,
+        "liquidityUsd": 5640620.06
+      },
+      {
+        "timestamp": 1768562476806,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.3699609270761341,
+        "liquidityUsd": 5385976.29
+      },
+      {
+        "timestamp": 1768562479830,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.3699609270761341,
+        "liquidityUsd": 5385976.29
+      }
+    ]
+  },
+  "DEEP": {
+    "symbol": "DEEP",
+    "lastStateChangeTimestamp": 1768562480080,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450043303,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768461134964,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768461217996,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768461221645,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768461231036,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768461232647,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768461234583,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768461251593,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768485194950,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768485205677,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768485207428,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0010085111628994154,
+        "liquidityUsd": 1983101331.3
+      },
+      {
+        "timestamp": 1768562478397,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0009827271814480522,
+        "liquidityUsd": 2035132825.48
+      },
+      {
+        "timestamp": 1768562480080,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0009827271814480522,
+        "liquidityUsd": 2035132825.48
+      }
+    ]
+  },
+  "KAITO": {
+    "symbol": "KAITO",
+    "lastStateChangeTimestamp": 1768485207478,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450043457,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768461135783,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768461218197,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768461221670,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768461231065,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768461232673,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768461234613,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768461251809,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768485195329,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768485205740,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      },
+      {
+        "timestamp": 1768485207478,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.001443820395242969,
+        "liquidityUsd": 1385193844.18
+      }
+    ]
+  },
+  "MELANIA": {
+    "symbol": "MELANIA",
+    "lastStateChangeTimestamp": 1768562479864,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450043691,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724561638,
+        "liquidityUsd": 9995152469.35
+      },
+      {
+        "timestamp": 1768461136711,
+        "sellabilityScore": 5,
+        "sellImpactPct": 93.36693298028183,
+        "liquidityUsd": 1420.86
+      },
+      {
+        "timestamp": 1768461219028,
+        "sellabilityScore": 5,
+        "sellImpactPct": 93.36693298028183,
+        "liquidityUsd": 1420.86
+      },
+      {
+        "timestamp": 1768461221759,
+        "sellabilityScore": 5,
+        "sellImpactPct": 93.36693298028183,
+        "liquidityUsd": 1420.86
+      },
+      {
+        "timestamp": 1768461231155,
+        "sellabilityScore": 5,
+        "sellImpactPct": 93.36693298028183,
+        "liquidityUsd": 1420.86
+      },
+      {
+        "timestamp": 1768461232764,
+        "sellabilityScore": 5,
+        "sellImpactPct": 93.36693298028183,
+        "liquidityUsd": 1420.86
+      },
+      {
+        "timestamp": 1768461234699,
+        "sellabilityScore": 5,
+        "sellImpactPct": 93.36693298028183,
+        "liquidityUsd": 1420.86
+      },
+      {
+        "timestamp": 1768461252615,
+        "sellabilityScore": 5,
+        "sellImpactPct": 93.36693298028183,
+        "liquidityUsd": 1420.86
+      },
+      {
+        "timestamp": 1768485195476,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724561638,
+        "liquidityUsd": 9995152469.35
+      },
+      {
+        "timestamp": 1768485205766,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724561638,
+        "liquidityUsd": 9995152469.35
+      },
+      {
+        "timestamp": 1768485207506,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724561638,
+        "liquidityUsd": 9995152469.35
+      },
+      {
+        "timestamp": 1768562477066,
+        "sellabilityScore": 5,
+        "sellImpactPct": 93.43785915177112,
+        "liquidityUsd": 1404.6
+      },
+      {
+        "timestamp": 1768562479864,
+        "sellabilityScore": 5,
+        "sellImpactPct": 93.43785915177112,
+        "liquidityUsd": 1404.6
+      }
+    ]
+  },
+  "FDUSD": {
+    "symbol": "FDUSD",
+    "lastStateChangeTimestamp": 1768450043910,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450043910,
+        "sellabilityScore": 60,
+        "sellImpactPct": 12.073852617258089,
+        "liquidityUsd": 145647.21
+      }
+    ]
+  },
+  "WIF": {
+    "symbol": "WIF",
+    "lastStateChangeTimestamp": 1768562479968,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450044234,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.675153449368175,
+        "liquidityUsd": 18703.32
+      },
+      {
+        "timestamp": 1768461136926,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.675153449368175,
+        "liquidityUsd": 18703.32
+      },
+      {
+        "timestamp": 1768461219318,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.675153449368175,
+        "liquidityUsd": 18703.32
+      },
+      {
+        "timestamp": 1768461221821,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.675153449368175,
+        "liquidityUsd": 18703.32
+      },
+      {
+        "timestamp": 1768461231220,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.675153449368175,
+        "liquidityUsd": 18703.32
+      },
+      {
+        "timestamp": 1768461232813,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.675153449368175,
+        "liquidityUsd": 18703.32
+      },
+      {
+        "timestamp": 1768461234755,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.675153449368175,
+        "liquidityUsd": 18703.32
+      },
+      {
+        "timestamp": 1768461252987,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.675153449368175,
+        "liquidityUsd": 18703.32
+      },
+      {
+        "timestamp": 1768485195500,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.906782685246874,
+        "liquidityUsd": 18530.61
+      },
+      {
+        "timestamp": 1768485205792,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.906782685246874,
+        "liquidityUsd": 18530.61
+      },
+      {
+        "timestamp": 1768485207530,
+        "sellabilityScore": 5,
+        "sellImpactPct": 51.906782685246874,
+        "liquidityUsd": 18530.61
+      },
+      {
+        "timestamp": 1768562477691,
+        "sellabilityScore": 5,
+        "sellImpactPct": 52.20028099411259,
+        "liquidityUsd": 18313.97
+      },
+      {
+        "timestamp": 1768562479968,
+        "sellabilityScore": 5,
+        "sellImpactPct": 52.20028099411259,
+        "liquidityUsd": 18313.97
+      }
+    ]
+  },
+  "KITE": {
+    "symbol": "KITE",
+    "lastStateChangeTimestamp": 1768562480038,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450044459,
+        "sellabilityScore": 20,
+        "sellImpactPct": 40.09829696518044,
+        "liquidityUsd": 29877.43
+      },
+      {
+        "timestamp": 1768461137076,
+        "sellabilityScore": 20,
+        "sellImpactPct": 40.09829696518044,
+        "liquidityUsd": 29877.43
+      },
+      {
+        "timestamp": 1768461219445,
+        "sellabilityScore": 20,
+        "sellImpactPct": 40.09829696518044,
+        "liquidityUsd": 29877.43
+      },
+      {
+        "timestamp": 1768461221851,
+        "sellabilityScore": 20,
+        "sellImpactPct": 40.09829696518044,
+        "liquidityUsd": 29877.43
+      },
+      {
+        "timestamp": 1768461231247,
+        "sellabilityScore": 20,
+        "sellImpactPct": 40.09829696518044,
+        "liquidityUsd": 29877.43
+      },
+      {
+        "timestamp": 1768461232839,
+        "sellabilityScore": 20,
+        "sellImpactPct": 40.09829696518044,
+        "liquidityUsd": 29877.43
+      },
+      {
+        "timestamp": 1768461234781,
+        "sellabilityScore": 20,
+        "sellImpactPct": 40.09829696518044,
+        "liquidityUsd": 29877.43
+      },
+      {
+        "timestamp": 1768461253114,
+        "sellabilityScore": 20,
+        "sellImpactPct": 40.09829696518044,
+        "liquidityUsd": 29877.43
+      },
+      {
+        "timestamp": 1768485195638,
+        "sellabilityScore": 40,
+        "sellImpactPct": 24.430873637047366,
+        "liquidityUsd": 61863.63
+      },
+      {
+        "timestamp": 1768485205816,
+        "sellabilityScore": 40,
+        "sellImpactPct": 24.430873637047366,
+        "liquidityUsd": 61863.63
+      },
+      {
+        "timestamp": 1768485207553,
+        "sellabilityScore": 40,
+        "sellImpactPct": 24.430873637047366,
+        "liquidityUsd": 61863.63
+      },
+      {
+        "timestamp": 1768562478150,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.17014423305777,
+        "liquidityUsd": 167.36
+      },
+      {
+        "timestamp": 1768562480038,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.17014423305777,
+        "liquidityUsd": 167.36
+      }
+    ]
+  },
+  "ZRO": {
+    "symbol": "ZRO",
+    "lastStateChangeTimestamp": 1768562480126,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450044562,
+        "sellabilityScore": 20,
+        "sellImpactPct": 33.05068934649037,
+        "liquidityUsd": 40513.11
+      },
+      {
+        "timestamp": 1768461137332,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.9076996612975,
+        "liquidityUsd": 40776.05
+      },
+      {
+        "timestamp": 1768461219697,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.9076996612975,
+        "liquidityUsd": 40776.05
+      },
+      {
+        "timestamp": 1768461221905,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.9076996612975,
+        "liquidityUsd": 40776.05
+      },
+      {
+        "timestamp": 1768461231299,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.9076996612975,
+        "liquidityUsd": 40776.05
+      },
+      {
+        "timestamp": 1768461232898,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.9076996612975,
+        "liquidityUsd": 40776.05
+      },
+      {
+        "timestamp": 1768461234852,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.9076996612975,
+        "liquidityUsd": 40776.05
+      },
+      {
+        "timestamp": 1768461253375,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.9076996612975,
+        "liquidityUsd": 40776.05
+      },
+      {
+        "timestamp": 1768485195884,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.75915810929209,
+        "liquidityUsd": 41051.63
+      },
+      {
+        "timestamp": 1768485205862,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.75915810929209,
+        "liquidityUsd": 41051.63
+      },
+      {
+        "timestamp": 1768485207596,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.75915810929209,
+        "liquidityUsd": 41051.63
+      },
+      {
+        "timestamp": 1768562478635,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.53113717794987,
+        "liquidityUsd": 41479.56
+      },
+      {
+        "timestamp": 1768562480126,
+        "sellabilityScore": 20,
+        "sellImpactPct": 32.53113717794987,
+        "liquidityUsd": 41479.56
+      }
+    ]
+  },
+  "ZK": {
+    "symbol": "ZK",
+    "lastStateChangeTimestamp": 1768485207616,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450044665,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0013315095903810306,
+        "liquidityUsd": 1502034521.01
+      },
+      {
+        "timestamp": 1768485195976,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0013315095903810306,
+        "liquidityUsd": 1502034521.01
+      },
+      {
+        "timestamp": 1768485205885,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0013315095903810306,
+        "liquidityUsd": 1502034521.01
+      },
+      {
+        "timestamp": 1768485207616,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0013315095903810306,
+        "liquidityUsd": 1502034521.01
+      }
+    ]
+  },
+  "WAL": {
+    "symbol": "WAL",
+    "lastStateChangeTimestamp": 1768485207638,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450044772,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768461137723,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768461219963,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768461221961,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768461231349,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768461232976,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768461234916,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768461253748,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768485196259,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768485205922,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      },
+      {
+        "timestamp": 1768485207638,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330680106,
+        "liquidityUsd": 3281676209.56
+      }
+    ]
+  },
+  "JTO": {
+    "symbol": "JTO",
+    "lastStateChangeTimestamp": 1768485207664,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450045033,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768461137844,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768461220140,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768461221985,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768461231377,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768461233007,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768461234945,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768461253935,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768485196394,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768485205946,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      },
+      {
+        "timestamp": 1768485207664,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.002983164767202737,
+        "liquidityUsd": 670408942.44
+      }
+    ]
+  },
+  "FORM": {
+    "symbol": "FORM",
+    "lastStateChangeTimestamp": 1768450045208,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450045208,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.1755057974836447,
+        "liquidityUsd": 899326.44
+      }
+    ]
+  },
+  "COW": {
+    "symbol": "COW",
+    "lastStateChangeTimestamp": 1768461252777,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450045348,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.1431164800599505,
+        "liquidityUsd": 1729602.98
+      },
+      {
+        "timestamp": 1768461137934,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.1422315589498997,
+        "liquidityUsd": 1730958.45
+      },
+      {
+        "timestamp": 1768461219115,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.1422315589498997,
+        "liquidityUsd": 1730958.45
+      },
+      {
+        "timestamp": 1768461221790,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.1422315589498997,
+        "liquidityUsd": 1730958.45
+      },
+      {
+        "timestamp": 1768461231189,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.1422315589498997,
+        "liquidityUsd": 1730958.45
+      },
+      {
+        "timestamp": 1768461232790,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.1422315589498997,
+        "liquidityUsd": 1730958.45
+      },
+      {
+        "timestamp": 1768461234724,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.1422315589498997,
+        "liquidityUsd": 1730958.45
+      },
+      {
+        "timestamp": 1768461252777,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.1422315589498997,
+        "liquidityUsd": 1730958.45
+      }
+    ]
+  },
+  "FF": {
+    "symbol": "FF",
+    "lastStateChangeTimestamp": 1768562479918,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768450045758,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5036680355003968,
+        "liquidityUsd": 3950869.42
+      },
+      {
+        "timestamp": 1768461136492,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5027286691955444,
+        "liquidityUsd": 3958289.13
+      },
+      {
+        "timestamp": 1768461218759,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5027108077052537,
+        "liquidityUsd": 3958430.48
+      },
+      {
+        "timestamp": 1768461221725,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5027108077052537,
+        "liquidityUsd": 3958430.48
+      },
+      {
+        "timestamp": 1768461231124,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5027108077052537,
+        "liquidityUsd": 3958430.48
+      },
+      {
+        "timestamp": 1768461232730,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5027108077052537,
+        "liquidityUsd": 3958430.48
+      },
+      {
+        "timestamp": 1768461234672,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5027108077052537,
+        "liquidityUsd": 3958430.48
+      },
+      {
+        "timestamp": 1768461252400,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5027136040472064,
+        "liquidityUsd": 3958408.35
+      },
+      {
+        "timestamp": 1768562477416,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5044279072631185,
+        "liquidityUsd": 3944887.69
+      },
+      {
+        "timestamp": 1768562479918,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.5044279072631185,
+        "liquidityUsd": 3944887.69
+      }
+    ]
+  },
+  "BARD": {
+    "symbol": "BARD",
+    "lastStateChangeTimestamp": 1768562479942,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768461135962,
+        "sellabilityScore": 5,
+        "sellImpactPct": 95.66462279200071,
+        "liquidityUsd": 906.37
+      },
+      {
+        "timestamp": 1768461218367,
+        "sellabilityScore": 5,
+        "sellImpactPct": 95.66462279200071,
+        "liquidityUsd": 906.37
+      },
+      {
+        "timestamp": 1768461221697,
+        "sellabilityScore": 5,
+        "sellImpactPct": 95.66462279200071,
+        "liquidityUsd": 906.37
+      },
+      {
+        "timestamp": 1768461231094,
+        "sellabilityScore": 5,
+        "sellImpactPct": 95.66462279200071,
+        "liquidityUsd": 906.37
+      },
+      {
+        "timestamp": 1768461232700,
+        "sellabilityScore": 5,
+        "sellImpactPct": 95.66462279200071,
+        "liquidityUsd": 906.37
+      },
+      {
+        "timestamp": 1768461234640,
+        "sellabilityScore": 5,
+        "sellImpactPct": 95.66462279200071,
+        "liquidityUsd": 906.37
+      },
+      {
+        "timestamp": 1768461251936,
+        "sellabilityScore": 5,
+        "sellImpactPct": 95.66462279200071,
+        "liquidityUsd": 906.37
+      },
+      {
+        "timestamp": 1768485194849,
+        "sellabilityScore": 5,
+        "sellImpactPct": 91.15915705127475,
+        "liquidityUsd": 1939.65
+      },
+      {
+        "timestamp": 1768485205655,
+        "sellabilityScore": 5,
+        "sellImpactPct": 91.15915705127475,
+        "liquidityUsd": 1939.65
+      },
+      {
+        "timestamp": 1768485207403,
+        "sellabilityScore": 5,
+        "sellImpactPct": 91.15915705127475,
+        "liquidityUsd": 1939.65
+      },
+      {
+        "timestamp": 1768562477665,
+        "sellabilityScore": 5,
+        "sellImpactPct": 95.40569123569928,
+        "liquidityUsd": 963.11
+      },
+      {
+        "timestamp": 1768562479942,
+        "sellabilityScore": 5,
+        "sellImpactPct": 95.40569123569928,
+        "liquidityUsd": 963.11
+      }
+    ]
+  },
+  "AUSD": {
+    "symbol": "AUSD",
+    "lastStateChangeTimestamp": 1768461253271,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768461137236,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.910925992664501,
+        "liquidityUsd": 387255.17
+      },
+      {
+        "timestamp": 1768461219590,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.910925992664501,
+        "liquidityUsd": 387255.17
+      },
+      {
+        "timestamp": 1768461221879,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.910925992664501,
+        "liquidityUsd": 387255.17
+      },
+      {
+        "timestamp": 1768461231273,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.910925992664501,
+        "liquidityUsd": 387255.17
+      },
+      {
+        "timestamp": 1768461232866,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.910925992664501,
+        "liquidityUsd": 387255.17
+      },
+      {
+        "timestamp": 1768461234804,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.910925992664501,
+        "liquidityUsd": 387255.17
+      },
+      {
+        "timestamp": 1768461253271,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.910925992664501,
+        "liquidityUsd": 387255.17
+      }
+    ]
+  },
+  "STABLE": {
+    "symbol": "STABLE",
+    "lastStateChangeTimestamp": 1768562479885,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768461137560,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.82812576160543,
+        "liquidityUsd": 687182.13
+      },
+      {
+        "timestamp": 1768461219805,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.827521939272887,
+        "liquidityUsd": 687333.15
+      },
+      {
+        "timestamp": 1768461221930,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.827521939272887,
+        "liquidityUsd": 687333.15
+      },
+      {
+        "timestamp": 1768461231324,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.827521939272887,
+        "liquidityUsd": 687333.15
+      },
+      {
+        "timestamp": 1768461232945,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.827521939272887,
+        "liquidityUsd": 687333.15
+      },
+      {
+        "timestamp": 1768461234887,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.827521939272887,
+        "liquidityUsd": 687333.15
+      },
+      {
+        "timestamp": 1768461253554,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.819612366458929,
+        "liquidityUsd": 689317.36
+      },
+      {
+        "timestamp": 1768562477246,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.8123720634371017,
+        "liquidityUsd": 691143.46
+      },
+      {
+        "timestamp": 1768562479885,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.8123720634371017,
+        "liquidityUsd": 691143.46
+      }
+    ]
+  },
+  "ULTIMA": {
+    "symbol": "ULTIMA",
+    "lastStateChangeTimestamp": 1768562480104,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768485195802,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.6847136421043363,
+        "liquidityUsd": 1167145.37
+      },
+      {
+        "timestamp": 1768485205840,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.6847136421043363,
+        "liquidityUsd": 1167145.37
+      },
+      {
+        "timestamp": 1768485207575,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.6847136421043363,
+        "liquidityUsd": 1167145.37
+      },
+      {
+        "timestamp": 1768562478555,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.681024690789797,
+        "liquidityUsd": 1169750.52
+      },
+      {
+        "timestamp": 1768562480104,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.681024690789797,
+        "liquidityUsd": 1169750.52
+      }
+    ]
+  },
+  "FARTCOIN": {
+    "symbol": "FARTCOIN",
+    "lastStateChangeTimestamp": 1768562479991,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768485196572,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0008549548388385317,
+        "liquidityUsd": 2339284848.8
+      },
+      {
+        "timestamp": 1768485205971,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0008549548388385317,
+        "liquidityUsd": 2339284848.8
+      },
+      {
+        "timestamp": 1768485207692,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0008549548388385317,
+        "liquidityUsd": 2339284848.8
+      },
+      {
+        "timestamp": 1768562477900,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0008549548388385317,
+        "liquidityUsd": 2339284848.8
+      },
+      {
+        "timestamp": 1768562479991,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0008549548388385317,
+        "liquidityUsd": 2339284848.8
+      }
+    ]
+  },
+  "XPL": {
+    "symbol": "XPL",
+    "lastStateChangeTimestamp": 1768562480013,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768485196668,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.3727982632454612,
+        "liquidityUsd": 1436878.3
+      },
+      {
+        "timestamp": 1768485205995,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.3727982632454612,
+        "liquidityUsd": 1436878.3
+      },
+      {
+        "timestamp": 1768485207713,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.3727982632454612,
+        "liquidityUsd": 1436878.3
+      },
+      {
+        "timestamp": 1768562477990,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.2782363365419367,
+        "liquidityUsd": 1544655.88
+      },
+      {
+        "timestamp": 1768562480013,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.2782363365419367,
+        "liquidityUsd": 1544655.88
+      }
+    ]
+  },
+  "MON": {
+    "symbol": "MON",
+    "lastStateChangeTimestamp": 1768485207735,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768485196780,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.7507919269583616,
+        "liquidityUsd": 1122340.2
+      },
+      {
+        "timestamp": 1768485206023,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.7507919269583616,
+        "liquidityUsd": 1122340.2
+      },
+      {
+        "timestamp": 1768485207735,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.7507919269583616,
+        "liquidityUsd": 1122340.2
+      }
+    ]
+  },
+  "MET": {
+    "symbol": "MET",
+    "lastStateChangeTimestamp": 1768562479808,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768562476659,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282447841323,
+        "liquidityUsd": 679021462.88
+      },
+      {
+        "timestamp": 1768562479808,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282447841323,
+        "liquidityUsd": 679021462.88
+      }
+    ]
+  },
+  "APE": {
+    "symbol": "APE",
+    "lastStateChangeTimestamp": 1768562480061,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1768562478300,
+        "sellabilityScore": 80,
+        "sellImpactPct": 8.939342138615137,
+        "liquidityUsd": 203730.11
+      },
+      {
+        "timestamp": 1768562480061,
+        "sellabilityScore": 80,
+        "sellImpactPct": 8.939342138615137,
+        "liquidityUsd": 203730.11
+      }
+    ]
+  },
+  "solana:orca:Db8Rc96MwzNv8pBP3J8zsxA5JZTQsb66vbxrkhpJuShZ": {
+    "symbol": "KAITO",
+    "lastStateChangeTimestamp": 1781877822445,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877822445,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0014438203951908535,
+        "liquidityUsd": 1385193844.23
+      },
+      {
+        "timestamp": 1781881423393,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0014438203951908535,
+        "liquidityUsd": 1385193844.23
+      },
+      {
+        "timestamp": 1781881425022,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0014438203951908535,
+        "liquidityUsd": 1385193844.23
+      },
+      {
+        "timestamp": 1781885022465,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0014438203951908535,
+        "liquidityUsd": 1385193844.23
+      },
+      {
+        "timestamp": 1781885024169,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0014438203951908535,
+        "liquidityUsd": 1385193844.23
+      },
+      {
+        "timestamp": 1781888622219,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0014438203951908535,
+        "liquidityUsd": 1385193844.23
+      },
+      {
+        "timestamp": 1781888624394,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0014438203951908535,
+        "liquidityUsd": 1385193844.23
+      }
+    ]
+  },
+  "solana:meteora:CxesUVHL3YCnaah8cHNYHhzsSV68DzRaG6z1zWHQ6SnF": {
+    "symbol": "MELANIA",
+    "lastStateChangeTimestamp": 1781877822563,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877822563,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724361443,
+        "liquidityUsd": 9995152469.45
+      },
+      {
+        "timestamp": 1781881423262,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724361443,
+        "liquidityUsd": 9995152469.45
+      },
+      {
+        "timestamp": 1781881425017,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724361443,
+        "liquidityUsd": 9995152469.45
+      },
+      {
+        "timestamp": 1781885022284,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724361443,
+        "liquidityUsd": 9995152469.45
+      },
+      {
+        "timestamp": 1781885024171,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724361443,
+        "liquidityUsd": 9995152469.45
+      },
+      {
+        "timestamp": 1781888622196,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724361443,
+        "liquidityUsd": 9995152469.45
+      },
+      {
+        "timestamp": 1781888624463,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724361443,
+        "liquidityUsd": 9995152469.45
+      },
+      {
+        "timestamp": 1781892222174,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724361443,
+        "liquidityUsd": 9995152469.45
+      },
+      {
+        "timestamp": 1781892224019,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.00020009659724361443,
+        "liquidityUsd": 9995152469.45
+      }
+    ]
+  },
+  "bsc:pancakeswap:0xbF72B6485E4b31601aFe7B0a1210Be2004D2B1d6": {
+    "symbol": "FDUSD",
+    "lastStateChangeTimestamp": 1781877822711,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877822711,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.063472473467272,
+        "liquidityUsd": 133098.65
+      },
+      {
+        "timestamp": 1781881423391,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.062930668495476,
+        "liquidityUsd": 133105
+      },
+      {
+        "timestamp": 1781881425723,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.062931521696322,
+        "liquidityUsd": 133104.99
+      },
+      {
+        "timestamp": 1781885022339,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.058481888799713,
+        "liquidityUsd": 133157.16
+      },
+      {
+        "timestamp": 1781885024590,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.058481888799713,
+        "liquidityUsd": 133157.16
+      },
+      {
+        "timestamp": 1781888622330,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.057543221937037,
+        "liquidityUsd": 133168.17
+      },
+      {
+        "timestamp": 1781888624825,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.057543221937037,
+        "liquidityUsd": 133168.17
+      },
+      {
+        "timestamp": 1781892222253,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.057574764408708,
+        "liquidityUsd": 133167.8
+      },
+      {
+        "timestamp": 1781892224480,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.057574764408708,
+        "liquidityUsd": 133167.8
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x4878B6FCd98bC39bEe7dB696e6ab59062D59149d": {
+    "symbol": "DEEP",
+    "lastStateChangeTimestamp": 0,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877822739,
+        "sellabilityScore": 5,
+        "sellImpactPct": 77.13299734199693,
+        "liquidityUsd": 5929.24
+      },
+      {
+        "timestamp": 1781881423396,
+        "sellabilityScore": 5,
+        "sellImpactPct": 77.13299734199693,
+        "liquidityUsd": 5929.24
+      },
+      {
+        "timestamp": 1781881425605,
+        "sellabilityScore": 5,
+        "sellImpactPct": 77.13299734199693,
+        "liquidityUsd": 5929.24
+      },
+      {
+        "timestamp": 1781885022318,
+        "sellabilityScore": 5,
+        "sellImpactPct": 77.13299734199693,
+        "liquidityUsd": 5929.24
+      },
+      {
+        "timestamp": 1781885024594,
+        "sellabilityScore": 5,
+        "sellImpactPct": 77.13299734199693,
+        "liquidityUsd": 5929.24
+      },
+      {
+        "timestamp": 1781888622231,
+        "sellabilityScore": 5,
+        "sellImpactPct": 77.13299734199693,
+        "liquidityUsd": 5929.24
+      },
+      {
+        "timestamp": 1781888624829,
+        "sellabilityScore": 5,
+        "sellImpactPct": 77.13299734199693,
+        "liquidityUsd": 5929.24
+      },
+      {
+        "timestamp": 1781892222198,
+        "sellabilityScore": 5,
+        "sellImpactPct": 77.13299734199693,
+        "liquidityUsd": 5929.24
+      },
+      {
+        "timestamp": 1781892224485,
+        "sellabilityScore": 5,
+        "sellImpactPct": 77.13299734199693,
+        "liquidityUsd": 5929.24
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x66f289De31EEF70d52186729d2637Ac978CFC56B": {
+    "symbol": "币安人生",
+    "lastStateChangeTimestamp": 1781877822813,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877822813,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.24246556061305446,
+        "liquidityUsd": 8228594.13
+      },
+      {
+        "timestamp": 1781881423397,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.24273472220073009,
+        "liquidityUsd": 8219447.5
+      },
+      {
+        "timestamp": 1781881425602,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.24273472220073009,
+        "liquidityUsd": 8219447.5
+      },
+      {
+        "timestamp": 1781885022311,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.24169282398331812,
+        "liquidityUsd": 8254966.41
+      },
+      {
+        "timestamp": 1781885024602,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.24169282398331812,
+        "liquidityUsd": 8254966.41
+      },
+      {
+        "timestamp": 1781888622229,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.2418301147844947,
+        "liquidityUsd": 8250268.58
+      },
+      {
+        "timestamp": 1781888624837,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.2418301147844947,
+        "liquidityUsd": 8250268.58
+      },
+      {
+        "timestamp": 1781892222195,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.24075629593814457,
+        "liquidityUsd": 8287155.55
+      },
+      {
+        "timestamp": 1781892224478,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.24075629593814457,
+        "liquidityUsd": 8287155.55
+      }
+    ]
+  },
+  "solana:orca:GsC4ijoTm2iUWjU45i8Dv9gStx38ki5Jq1oXryNrbuTz": {
+    "symbol": "ZK",
+    "lastStateChangeTimestamp": 1781877823180,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877823180,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0016512232435575392,
+        "liquidityUsd": 1211203259.97
+      },
+      {
+        "timestamp": 1781881423725,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0016512232435575392,
+        "liquidityUsd": 1211203259.97
+      },
+      {
+        "timestamp": 1781881425608,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0016512232435575392,
+        "liquidityUsd": 1211203259.97
+      },
+      {
+        "timestamp": 1781885022909,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0016512232435575392,
+        "liquidityUsd": 1211203259.97
+      },
+      {
+        "timestamp": 1781885024589,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0016512232435575392,
+        "liquidityUsd": 1211203259.97
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x0aaf675Cc5c7a143f3510409442ee0E08AaE6B27": {
+    "symbol": "wif",
+    "lastStateChangeTimestamp": 0,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877823226,
+        "sellabilityScore": 5,
+        "sellImpactPct": 74.64889823824868,
+        "liquidityUsd": 6792.09
+      },
+      {
+        "timestamp": 1781881423723,
+        "sellabilityScore": 5,
+        "sellImpactPct": 74.64889823824868,
+        "liquidityUsd": 6792.09
+      },
+      {
+        "timestamp": 1781881425623,
+        "sellabilityScore": 5,
+        "sellImpactPct": 74.64889823824868,
+        "liquidityUsd": 6792.09
+      },
+      {
+        "timestamp": 1781885022792,
+        "sellabilityScore": 5,
+        "sellImpactPct": 74.32976847763715,
+        "liquidityUsd": 6907.12
+      },
+      {
+        "timestamp": 1781885024615,
+        "sellabilityScore": 5,
+        "sellImpactPct": 74.32976847763715,
+        "liquidityUsd": 6907.12
+      },
+      {
+        "timestamp": 1781888622653,
+        "sellabilityScore": 5,
+        "sellImpactPct": 74.32976847763715,
+        "liquidityUsd": 6907.12
+      },
+      {
+        "timestamp": 1781888624846,
+        "sellabilityScore": 5,
+        "sellImpactPct": 74.32976847763715,
+        "liquidityUsd": 6907.12
+      },
+      {
+        "timestamp": 1781892222579,
+        "sellabilityScore": 5,
+        "sellImpactPct": 74.3525657397504,
+        "liquidityUsd": 6898.87
+      },
+      {
+        "timestamp": 1781892224560,
+        "sellabilityScore": 5,
+        "sellImpactPct": 74.3525657397504,
+        "liquidityUsd": 6898.87
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x188715F57D7e7DE1679bB061755Eb1FD3f42dF3b": {
+    "symbol": "Kite",
+    "lastStateChangeTimestamp": 0,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877823374,
+        "sellabilityScore": 5,
+        "sellImpactPct": 71.63023612549188,
+        "liquidityUsd": 7921.17
+      },
+      {
+        "timestamp": 1781881423812,
+        "sellabilityScore": 5,
+        "sellImpactPct": 71.93768470000546,
+        "liquidityUsd": 7801.84
+      },
+      {
+        "timestamp": 1781881426156,
+        "sellabilityScore": 5,
+        "sellImpactPct": 71.93768470000546,
+        "liquidityUsd": 7801.84
+      },
+      {
+        "timestamp": 1781885022885,
+        "sellabilityScore": 5,
+        "sellImpactPct": 71.93768470000546,
+        "liquidityUsd": 7801.84
+      },
+      {
+        "timestamp": 1781885025021,
+        "sellabilityScore": 5,
+        "sellImpactPct": 71.93768470000546,
+        "liquidityUsd": 7801.84
+      },
+      {
+        "timestamp": 1781888622745,
+        "sellabilityScore": 5,
+        "sellImpactPct": 72.01142677320037,
+        "liquidityUsd": 7773.37
+      },
+      {
+        "timestamp": 1781888625252,
+        "sellabilityScore": 5,
+        "sellImpactPct": 72.01142677320037,
+        "liquidityUsd": 7773.37
+      },
+      {
+        "timestamp": 1781892222693,
+        "sellabilityScore": 5,
+        "sellImpactPct": 72.01142677320037,
+        "liquidityUsd": 7773.37
+      },
+      {
+        "timestamp": 1781892224964,
+        "sellabilityScore": 5,
+        "sellImpactPct": 72.01142677320037,
+        "liquidityUsd": 7773.37
+      }
+    ]
+  },
+  "bsc:pancakeswap:0xC241e8fb314bc3799BE2Db94dCE4d070c29b425d": {
+    "symbol": "ZRO",
+    "lastStateChangeTimestamp": 0,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877823377,
+        "sellabilityScore": 20,
+        "sellImpactPct": 43.87051092255078,
+        "liquidityUsd": 25588.71
+      },
+      {
+        "timestamp": 1781881423780,
+        "sellabilityScore": 20,
+        "sellImpactPct": 43.544600121228164,
+        "liquidityUsd": 25929.92
+      },
+      {
+        "timestamp": 1781881426058,
+        "sellabilityScore": 20,
+        "sellImpactPct": 43.544600121228164,
+        "liquidityUsd": 25929.92
+      },
+      {
+        "timestamp": 1781885022847,
+        "sellabilityScore": 20,
+        "sellImpactPct": 43.50971082358444,
+        "liquidityUsd": 25966.75
+      },
+      {
+        "timestamp": 1781885024943,
+        "sellabilityScore": 20,
+        "sellImpactPct": 43.50971082358444,
+        "liquidityUsd": 25966.75
+      },
+      {
+        "timestamp": 1781888622710,
+        "sellabilityScore": 20,
+        "sellImpactPct": 43.58326812186841,
+        "liquidityUsd": 25889.17
+      },
+      {
+        "timestamp": 1781888625169,
+        "sellabilityScore": 20,
+        "sellImpactPct": 43.58326812186841,
+        "liquidityUsd": 25889.17
+      },
+      {
+        "timestamp": 1781892222631,
+        "sellabilityScore": 20,
+        "sellImpactPct": 43.62659127991694,
+        "liquidityUsd": 25843.6
+      },
+      {
+        "timestamp": 1781892224984,
+        "sellabilityScore": 20,
+        "sellImpactPct": 43.62659127991694,
+        "liquidityUsd": 25843.6
+      }
+    ]
+  },
+  "solana:raydium:75JhrrZYmSWRw6T2rWbuSRbXrQ1Ly2qwu1J4pnMSE4ms": {
+    "symbol": "WAL",
+    "lastStateChangeTimestamp": 1781877823482,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877823482,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330587251,
+        "liquidityUsd": 3281676209.61
+      },
+      {
+        "timestamp": 1781881423770,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330587251,
+        "liquidityUsd": 3281676209.61
+      },
+      {
+        "timestamp": 1781881426068,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330587251,
+        "liquidityUsd": 3281676209.61
+      },
+      {
+        "timestamp": 1781885022842,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330587251,
+        "liquidityUsd": 3281676209.61
+      },
+      {
+        "timestamp": 1781885024951,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330587251,
+        "liquidityUsd": 3281676209.61
+      },
+      {
+        "timestamp": 1781888622703,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330587251,
+        "liquidityUsd": 3281676209.61
+      },
+      {
+        "timestamp": 1781888625173,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330587251,
+        "liquidityUsd": 3281676209.61
+      },
+      {
+        "timestamp": 1781892222628,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330587251,
+        "liquidityUsd": 3281676209.61
+      },
+      {
+        "timestamp": 1781892224886,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0006094409330587251,
+        "liquidityUsd": 3281676209.61
+      }
+    ]
+  },
+  "solana:raydium:7HpiiAh47gaBLod6ks9kJnGyKy6gVpBnEnaTgVDYFuxo": {
+    "symbol": "JTO",
+    "lastStateChangeTimestamp": 1781877823978,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877823978,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029831647669802553,
+        "liquidityUsd": 670408942.49
+      },
+      {
+        "timestamp": 1781881424138,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029831647669802553,
+        "liquidityUsd": 670408942.49
+      },
+      {
+        "timestamp": 1781881426072,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029831647669802553,
+        "liquidityUsd": 670408942.49
+      },
+      {
+        "timestamp": 1781885023327,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029831647669802553,
+        "liquidityUsd": 670408942.49
+      },
+      {
+        "timestamp": 1781885024940,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029831647669802553,
+        "liquidityUsd": 670408942.49
+      },
+      {
+        "timestamp": 1781888623200,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029831647669802553,
+        "liquidityUsd": 670408942.49
+      },
+      {
+        "timestamp": 1781888625176,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029831647669802553,
+        "liquidityUsd": 670408942.49
+      },
+      {
+        "timestamp": 1781892223208,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029831647669802553,
+        "liquidityUsd": 670408942.49
+      },
+      {
+        "timestamp": 1781892224882,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029831647669802553,
+        "liquidityUsd": 670408942.49
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x0C7e40E742Fb50A2bA1c7C8C16D66f044094F857": {
+    "symbol": "COW",
+    "lastStateChangeTimestamp": 1781877824005,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877824005,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.3138473393609276,
+        "liquidityUsd": 1502246.87
+      },
+      {
+        "timestamp": 1781881424195,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.3106606859646774,
+        "liquidityUsd": 1505947.96
+      },
+      {
+        "timestamp": 1781881426050,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.3106606859646774,
+        "liquidityUsd": 1505947.96
+      },
+      {
+        "timestamp": 1781885023282,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.3137309523545058,
+        "liquidityUsd": 1502381.73
+      },
+      {
+        "timestamp": 1781885024946,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.3137309523545058,
+        "liquidityUsd": 1502381.73
+      },
+      {
+        "timestamp": 1781888623127,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.309071311103317,
+        "liquidityUsd": 1507800.65
+      },
+      {
+        "timestamp": 1781888625172,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.309071311103317,
+        "liquidityUsd": 1507800.65
+      },
+      {
+        "timestamp": 1781892223205,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.312730259451159,
+        "liquidityUsd": 1503542.24
+      },
+      {
+        "timestamp": 1781892224896,
+        "sellabilityScore": 95,
+        "sellImpactPct": 1.312730259451159,
+        "liquidityUsd": 1503542.24
+      }
+    ]
+  },
+  "bsc:pancakeswap:0xa6163Ae874995e93EA304ddbc9A395FdD25dfFEb": {
+    "symbol": "LBTC",
+    "lastStateChangeTimestamp": 0,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877824071,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.81344866444614,
+        "liquidityUsd": 37.38
+      },
+      {
+        "timestamp": 1781881424248,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.81344866444614,
+        "liquidityUsd": 37.38
+      },
+      {
+        "timestamp": 1781881426744,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.81344866444614,
+        "liquidityUsd": 37.38
+      },
+      {
+        "timestamp": 1781885023287,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.81344866444614,
+        "liquidityUsd": 37.38
+      },
+      {
+        "timestamp": 1781885025433,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.81344866444614,
+        "liquidityUsd": 37.38
+      },
+      {
+        "timestamp": 1781888623129,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.8116055944405,
+        "liquidityUsd": 37.75
+      },
+      {
+        "timestamp": 1781888625743,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.8116055944405,
+        "liquidityUsd": 37.75
+      },
+      {
+        "timestamp": 1781892223176,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.8116055944405,
+        "liquidityUsd": 37.75
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x7Cb113B487e025b3a69537fcA579559433240cb5": {
+    "symbol": "FORM",
+    "lastStateChangeTimestamp": 1781877824211,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877824211,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.1201494351889894,
+        "liquidityUsd": 620994.94
+      },
+      {
+        "timestamp": 1781881424215,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.1261621996440025,
+        "liquidityUsd": 619762.07
+      },
+      {
+        "timestamp": 1781881426494,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.1261621996440025,
+        "liquidityUsd": 619762.07
+      },
+      {
+        "timestamp": 1781885023397,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.1349171634974824,
+        "liquidityUsd": 617975.39
+      },
+      {
+        "timestamp": 1781885025360,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.1349171634974824,
+        "liquidityUsd": 617975.39
+      },
+      {
+        "timestamp": 1781888623163,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.136993215216964,
+        "liquidityUsd": 617553.18
+      },
+      {
+        "timestamp": 1781888625578,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.136993215216964,
+        "liquidityUsd": 617553.18
+      },
+      {
+        "timestamp": 1781892223195,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.128364800746703,
+        "liquidityUsd": 619311.63
+      },
+      {
+        "timestamp": 1781892225310,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.128364800746703,
+        "liquidityUsd": 619311.63
+      }
+    ]
+  },
+  "bsc:pancakeswap:0xCAaF3c41a40103a23Eeaa4BbA468AF3cF5b0e0D8": {
+    "symbol": "ARK",
+    "lastStateChangeTimestamp": 1781877824330,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877824330,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.034224297750804517,
+        "liquidityUsd": 58418014.26
+      },
+      {
+        "timestamp": 1781881424242,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.03428812390615398,
+        "liquidityUsd": 58309233.92
+      },
+      {
+        "timestamp": 1781881426727,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.034287793820816495,
+        "liquidityUsd": 58309795.45
+      },
+      {
+        "timestamp": 1781885023334,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.03436848038948738,
+        "liquidityUsd": 58172855.12
+      },
+      {
+        "timestamp": 1781885025636,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.034369391898528986,
+        "liquidityUsd": 58171311.79
+      },
+      {
+        "timestamp": 1781888623604,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.03441447386665818,
+        "liquidityUsd": 58095082.85
+      },
+      {
+        "timestamp": 1781888625704,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.03441447386665818,
+        "liquidityUsd": 58095082.85
+      },
+      {
+        "timestamp": 1781892223215,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.03443847276352279,
+        "liquidityUsd": 58054584.6
+      },
+      {
+        "timestamp": 1781892225445,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.03443836050226304,
+        "liquidityUsd": 58054773.91
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x62833fc9e698EfFF46F88382c9BB47e74D3a57d7": {
+    "symbol": "ausd",
+    "lastStateChangeTimestamp": 1781877824830,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877824830,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.3257489628236137,
+        "liquidityUsd": 581368.3
+      },
+      {
+        "timestamp": 1781881424676,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.3235474801328304,
+        "liquidityUsd": 581766.64
+      },
+      {
+        "timestamp": 1781881426605,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.3235474801328304,
+        "liquidityUsd": 581766.64
+      },
+      {
+        "timestamp": 1781885023772,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.3235474801328304,
+        "liquidityUsd": 581766.64
+      },
+      {
+        "timestamp": 1781885025456,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.3235474801328304,
+        "liquidityUsd": 581766.64
+      },
+      {
+        "timestamp": 1781888624032,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.3235474801328304,
+        "liquidityUsd": 581766.64
+      },
+      {
+        "timestamp": 1781888625677,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.3235474801328304,
+        "liquidityUsd": 581766.64
+      },
+      {
+        "timestamp": 1781892223667,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.3235474801328304,
+        "liquidityUsd": 581766.64
+      },
+      {
+        "timestamp": 1781892225433,
+        "sellabilityScore": 95,
+        "sellImpactPct": 3.3235474801328304,
+        "liquidityUsd": 581766.64
+      }
+    ]
+  },
+  "bsc:pancakeswap:0xeAA6C7292eD954CA9Dd72E769568D057B0525c9A": {
+    "symbol": "STABLE",
+    "lastStateChangeTimestamp": 1781877824848,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877824848,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.046218238280784,
+        "liquidityUsd": 957412.85
+      },
+      {
+        "timestamp": 1781881424695,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.0500031646923857,
+        "liquidityUsd": 955608.25
+      },
+      {
+        "timestamp": 1781881426482,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.0500031646923857,
+        "liquidityUsd": 955608.25
+      },
+      {
+        "timestamp": 1781885023823,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.049664918217089,
+        "liquidityUsd": 955769.25
+      },
+      {
+        "timestamp": 1781885025344,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.049664918217089,
+        "liquidityUsd": 955769.25
+      },
+      {
+        "timestamp": 1781888624020,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.0496331791995517,
+        "liquidityUsd": 955784.36
+      },
+      {
+        "timestamp": 1781888625766,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.0496331791995517,
+        "liquidityUsd": 955784.36
+      },
+      {
+        "timestamp": 1781892223693,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.0527496725556356,
+        "liquidityUsd": 954302.92
+      },
+      {
+        "timestamp": 1781892225308,
+        "sellabilityScore": 95,
+        "sellImpactPct": 2.0527496725556356,
+        "liquidityUsd": 954302.92
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x50203DF8eFcddBa9755C886F086b9B2D537a15F9": {
+    "symbol": "XPL",
+    "lastStateChangeTimestamp": 1781877824933,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877824933,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.537556515833599,
+        "liquidityUsd": 420765.86
+      },
+      {
+        "timestamp": 1781881424665,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.535094020095319,
+        "liquidityUsd": 421005.19
+      },
+      {
+        "timestamp": 1781881427079,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.535094020095319,
+        "liquidityUsd": 421005.19
+      },
+      {
+        "timestamp": 1781885023805,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.441403760731986,
+        "liquidityUsd": 430308.08
+      },
+      {
+        "timestamp": 1781885025962,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.441403760731986,
+        "liquidityUsd": 430308.08
+      },
+      {
+        "timestamp": 1781888624007,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.478065260860175,
+        "liquidityUsd": 426621.45
+      },
+      {
+        "timestamp": 1781888626100,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.478065260860175,
+        "liquidityUsd": 426621.45
+      },
+      {
+        "timestamp": 1781892223671,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.455495558594946,
+        "liquidityUsd": 428883.85
+      },
+      {
+        "timestamp": 1781892225775,
+        "sellabilityScore": 95,
+        "sellImpactPct": 4.455495558594946,
+        "liquidityUsd": 428883.85
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x1B0aA08fCF0D06333F6371339C0A5B5aB3Ee4880": {
+    "symbol": "Fartcoin",
+    "lastStateChangeTimestamp": 0,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877825105,
+        "sellabilityScore": 5,
+        "sellImpactPct": 67.51371625537872,
+        "liquidityUsd": 9623.61
+      },
+      {
+        "timestamp": 1781881424601,
+        "sellabilityScore": 5,
+        "sellImpactPct": 67.51371625537872,
+        "liquidityUsd": 9623.61
+      },
+      {
+        "timestamp": 1781881427200,
+        "sellabilityScore": 5,
+        "sellImpactPct": 67.51371625537872,
+        "liquidityUsd": 9623.61
+      },
+      {
+        "timestamp": 1781885023753,
+        "sellabilityScore": 5,
+        "sellImpactPct": 67.51371625537872,
+        "liquidityUsd": 9623.61
+      },
+      {
+        "timestamp": 1781885026111,
+        "sellabilityScore": 5,
+        "sellImpactPct": 67.51371625537872,
+        "liquidityUsd": 9623.61
+      },
+      {
+        "timestamp": 1781888623954,
+        "sellabilityScore": 5,
+        "sellImpactPct": 67.51371625537872,
+        "liquidityUsd": 9623.61
+      },
+      {
+        "timestamp": 1781888626276,
+        "sellabilityScore": 5,
+        "sellImpactPct": 67.51371625537872,
+        "liquidityUsd": 9623.61
+      }
+    ]
+  },
+  "bsc:uniswap:0xDc85C2BB53D927006B2dB488a0CB4605fcA48032": {
+    "symbol": "ULTIMA",
+    "lastStateChangeTimestamp": 1781877825210,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877825210,
+        "sellabilityScore": 80,
+        "sellImpactPct": 7.4969804973924195,
+        "liquidityUsd": 246774.07
+      },
+      {
+        "timestamp": 1781881424685,
+        "sellabilityScore": 80,
+        "sellImpactPct": 7.498230136504155,
+        "liquidityUsd": 246729.61
+      },
+      {
+        "timestamp": 1781881427069,
+        "sellabilityScore": 80,
+        "sellImpactPct": 7.498230136504155,
+        "liquidityUsd": 246729.61
+      },
+      {
+        "timestamp": 1781885023844,
+        "sellabilityScore": 80,
+        "sellImpactPct": 7.499735821805677,
+        "liquidityUsd": 246676.06
+      },
+      {
+        "timestamp": 1781885025965,
+        "sellabilityScore": 80,
+        "sellImpactPct": 7.499735821805677,
+        "liquidityUsd": 246676.06
+      },
+      {
+        "timestamp": 1781888624060,
+        "sellabilityScore": 80,
+        "sellImpactPct": 7.502526663417072,
+        "liquidityUsd": 246576.86
+      },
+      {
+        "timestamp": 1781888626095,
+        "sellabilityScore": 80,
+        "sellImpactPct": 7.502526663417072,
+        "liquidityUsd": 246576.86
+      },
+      {
+        "timestamp": 1781892223635,
+        "sellabilityScore": 80,
+        "sellImpactPct": 7.5029662977258065,
+        "liquidityUsd": 246561.24
+      },
+      {
+        "timestamp": 1781892225769,
+        "sellabilityScore": 80,
+        "sellImpactPct": 7.5029662977258065,
+        "liquidityUsd": 246561.24
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x8dD8200291bbd43442BD514B4e0ce66B734Bb993": {
+    "symbol": "MON",
+    "lastStateChangeTimestamp": 0,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877825718,
+        "sellabilityScore": 5,
+        "sellImpactPct": 98.08484437122956,
+        "liquidityUsd": 390.51
+      },
+      {
+        "timestamp": 1781881425069,
+        "sellabilityScore": 5,
+        "sellImpactPct": 98.07479183625433,
+        "liquidityUsd": 392.6
+      },
+      {
+        "timestamp": 1781881427082,
+        "sellabilityScore": 5,
+        "sellImpactPct": 98.07479183625433,
+        "liquidityUsd": 392.6
+      },
+      {
+        "timestamp": 1781885024215,
+        "sellabilityScore": 5,
+        "sellImpactPct": 98.06979038563003,
+        "liquidityUsd": 393.64
+      },
+      {
+        "timestamp": 1781885025966,
+        "sellabilityScore": 5,
+        "sellImpactPct": 98.06979038563003,
+        "liquidityUsd": 393.64
+      },
+      {
+        "timestamp": 1781888624438,
+        "sellabilityScore": 5,
+        "sellImpactPct": 98.06979038563003,
+        "liquidityUsd": 393.64
+      },
+      {
+        "timestamp": 1781888626097,
+        "sellabilityScore": 5,
+        "sellImpactPct": 98.06979038563003,
+        "liquidityUsd": 393.64
+      },
+      {
+        "timestamp": 1781892224118,
+        "sellabilityScore": 5,
+        "sellImpactPct": 98.07532086567163,
+        "liquidityUsd": 392.49
+      },
+      {
+        "timestamp": 1781892225764,
+        "sellabilityScore": 5,
+        "sellImpactPct": 98.07532086567163,
+        "liquidityUsd": 392.49
+      }
+    ]
+  },
+  "bsc:pancakeswap:0xB62088662D9B5C9a47E852Badd52251B3B2E74B6": {
+    "symbol": "APE",
+    "lastStateChangeTimestamp": 1781877825807,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877825807,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.678679876076632,
+        "liquidityUsd": 126212.94
+      },
+      {
+        "timestamp": 1781881425280,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.779501654677006,
+        "liquidityUsd": 125143.13
+      },
+      {
+        "timestamp": 1781881427072,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.779501654677006,
+        "liquidityUsd": 125143.13
+      },
+      {
+        "timestamp": 1781885024265,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.764505552119783,
+        "liquidityUsd": 125301.26
+      },
+      {
+        "timestamp": 1781885025958,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.764505552119783,
+        "liquidityUsd": 125301.26
+      },
+      {
+        "timestamp": 1781888624503,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.784031654201653,
+        "liquidityUsd": 125095.43
+      },
+      {
+        "timestamp": 1781888626088,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.784031654201653,
+        "liquidityUsd": 125095.43
+      },
+      {
+        "timestamp": 1781892224157,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.806604403022787,
+        "liquidityUsd": 124858.21
+      },
+      {
+        "timestamp": 1781892225770,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.806604403022787,
+        "liquidityUsd": 124858.21
+      }
+    ]
+  },
+  "solana:meteora:Gy1uu9JKjrqVnvwpjtpq7XeghfTsb1Xoe1ZzjGFdMBJW": {
+    "symbol": "MET",
+    "lastStateChangeTimestamp": 1781877825878,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781877825878,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282446106335,
+        "liquidityUsd": 679021462.92
+      },
+      {
+        "timestamp": 1781881425111,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282446106335,
+        "liquidityUsd": 679021462.92
+      },
+      {
+        "timestamp": 1781881427614,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282446106335,
+        "liquidityUsd": 679021462.92
+      },
+      {
+        "timestamp": 1781885024267,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282446106335,
+        "liquidityUsd": 679021462.92
+      },
+      {
+        "timestamp": 1781885026438,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282446106335,
+        "liquidityUsd": 679021462.92
+      },
+      {
+        "timestamp": 1781888624483,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282446106335,
+        "liquidityUsd": 679021462.92
+      },
+      {
+        "timestamp": 1781888626596,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282446106335,
+        "liquidityUsd": 679021462.92
+      },
+      {
+        "timestamp": 1781892224115,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282446106335,
+        "liquidityUsd": 679021462.92
+      },
+      {
+        "timestamp": 1781892226193,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0029453282446106335,
+        "liquidityUsd": 679021462.92
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x5968FEACbA91D55010975E0CFe8ACfc32664ad33": {
+    "symbol": "ZK",
+    "lastStateChangeTimestamp": 1781888622748,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781888622748,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.842640051699492,
+        "liquidityUsd": 124481.11
+      },
+      {
+        "timestamp": 1781888624832,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.842640051699492,
+        "liquidityUsd": 124481.11
+      },
+      {
+        "timestamp": 1781892222798,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.853875143612731,
+        "liquidityUsd": 124363.94
+      },
+      {
+        "timestamp": 1781892224473,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.853875143612731,
+        "liquidityUsd": 124363.94
+      },
+      {
+        "timestamp": 1781892226189,
+        "sellabilityScore": 60,
+        "sellImpactPct": 13.853875143612731,
+        "liquidityUsd": 124363.94
+      }
+    ]
+  },
+  "base:uniswap:0xf1465600c2e55c6b4de6f43c6c5ebd8c142a37cbfcb170770f0eaa9cd5a51aab": {
+    "symbol": "sKAITO",
+    "lastStateChangeTimestamp": 1781892222192,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781892222192,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.896609787041861,
+        "liquidityUsd": 2210624.77
+      },
+      {
+        "timestamp": 1781892224015,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.896609787041861,
+        "liquidityUsd": 2210624.77
+      }
+    ]
+  },
+  "solana:meteora:9MirigiSsDrbiKUt4C23XXTQLemcCDTwqjQzZe98Wn6n": {
+    "symbol": "FARTCOIN",
+    "lastStateChangeTimestamp": 1781892223561,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781892223561,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0008549548388092938,
+        "liquidityUsd": 2339284848.88
+      },
+      {
+        "timestamp": 1781892225870,
+        "sellabilityScore": 95,
+        "sellImpactPct": 0.0008549548388092938,
+        "liquidityUsd": 2339284848.88
+      }
+    ]
+  },
+  "bsc:pancakeswap:0x5d92ffEBb635cAf353BfDaCCc2Fc4f24C917826b": {
+    "symbol": "LBTC",
+    "lastStateChangeTimestamp": 0,
+    "migrated": true,
+    "history": [
+      {
+        "timestamp": 1781892225435,
+        "sellabilityScore": 5,
+        "sellImpactPct": 99.77465893280028,
+        "liquidityUsd": 45.17
+      }
+    ]
+  }
+}

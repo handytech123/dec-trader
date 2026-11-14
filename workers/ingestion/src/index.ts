@@ -14,4 +14,6 @@ export * from "./observation.js";
 export * from "./owner-extraction-worker.js";
 export * from "./phase-two-manifest.js";
 export * from "./protocol-flow.js";
+export * from "./revenue-buyback-provider.js";
+export * from "./revenue-buyback-store.js";
 export * from "./schemas.js";

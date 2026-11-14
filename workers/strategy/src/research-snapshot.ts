@@ -11,6 +11,9 @@ export interface CfieResearchSourceSnapshot {
   readonly realizedVolatilityPct: number | null;
   readonly protocolFlowZScore: number | null;
   readonly flowEventCount: number | null;
+  readonly volumeAcceleration: number | null;
+  readonly liquidityScore: number | null;
+  readonly venueConfirmations: number | null;
   readonly spreadBps: number | null;
   readonly orderBookImbalance: number | null;
   readonly depthChangePct: number | null;
@@ -60,6 +63,9 @@ export function buildCfieResearchFeatures(
     return5mBps,
     deviationFromMeanBps,
     source.protocolFlowZScore,
+    source.volumeAcceleration,
+    source.liquidityScore,
+    source.venueConfirmations,
     source.spreadBps,
     source.orderBookImbalance,
     depthRetentionScore,
@@ -78,6 +84,9 @@ export function buildCfieResearchFeatures(
     flowMagnitudeZScore:
       source.protocolFlowZScore === null ? null : Math.abs(source.protocolFlowZScore),
     flowEventCount: source.flowEventCount,
+    volumeAcceleration: finiteOrNull(source.volumeAcceleration),
+    liquidityScore: finiteOrNull(source.liquidityScore),
+    venueConfirmations: finiteOrNull(source.venueConfirmations),
     spreadBps: finiteOrNull(source.spreadBps),
     orderBookImbalance: finiteOrNull(source.orderBookImbalance),
     depthRetentionScore,
@@ -87,8 +96,8 @@ export function buildCfieResearchFeatures(
     evidenceSampleSize: source.evidenceSampleSize,
     expectedNetBps: finiteOrNull(source.expectedNetBps),
     replayReproducibility: finiteOrNull(source.replayReproducibility),
-    featureCoverage: observedValues / 7,
+    featureCoverage: observedValues / 10,
     availableFeatureCount: observedValues,
-    requiredFeatureCount: 7,
+    requiredFeatureCount: 10,
   };
 }

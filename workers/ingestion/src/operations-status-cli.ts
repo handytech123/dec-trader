@@ -33,7 +33,7 @@ async function main(): Promise<void> {
       database.operationalHealth(
         new Date().toISOString(),
         optionalInteger("--freshness-seconds", 300, 1),
-        optionalInteger("--max-pending-jobs", 1000, 1),
+        optionalInteger("--max-pending-jobs", 5000, 1),
       ),
       database.recentRawRetentionRuns(10),
     ]);

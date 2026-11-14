@@ -92,6 +92,7 @@ import {
   type AlertIntelligenceSummary,
 } from "./alert-intelligence.js";
 import type { SolanaTokenAccountOwnerObservation } from "./solana-owner-extraction.js";
+import { ownerExtractionLaneLimits } from "./derivation-policy.js";
 
 interface MigrationRow {
   readonly name: string;
@@ -234,6 +235,7 @@ export interface EntityAttributionQualityReport {
   readonly correctedEndpointCount: number;
   readonly distinctTokenAccountCount: number;
   readonly distinctOwnerCount: number;
+  readonly distinctCountsEstimated: true;
   readonly rollupRunId?: string;
   readonly rollupDatasetCutoff?: string;
   readonly rolledUpAddressCount: number;
@@ -418,6 +420,23 @@ export interface RawRetentionResult {
   readonly rawObservationLinksCleared: number;
 }
 
+export interface RawPayloadPruneResult {
+  readonly pruneRunId: string;
+  readonly executedAt: string;
+  readonly maximumObjects: number;
+  readonly objectsPruned: number;
+  readonly compressedBytesPruned: number;
+}
+
+export interface FilteredTransactionPayloadPruneResult {
+  readonly pruneRunId: string;
+  readonly executedAt: string;
+  readonly maximumTransactions: number;
+  readonly transactionsPruned: number;
+  readonly rawObjectsPruned: number;
+  readonly compressedBytesPruned: number;
+}
+
 export interface ResearchAnalysisRun {
   readonly runId: string;
   readonly protocolId: string;
@@ -487,6 +506,7 @@ export interface CapitalEventDetail {
 export interface OperationalHealthSnapshot {
   readonly observedAt: string;
   readonly status: "HEALTHY" | "DEGRADED" | "UNHEALTHY";
+  readonly databaseSizeBytes: number;
   readonly latestChainBlockAt?: string;
   readonly latestChainIngestedAt?: string;
   readonly latestMarketMessageAt?: string;
@@ -496,6 +516,11 @@ export interface OperationalHealthSnapshot {
   readonly activeMarketIncidents: number;
   readonly pendingFilteredReconciliations: number;
   readonly failedFilteredReconciliations: number;
+  readonly pendingOwnerExtractions: number;
+  readonly ownerExtractionInspectionLimit: number;
+  readonly ownerExtractionInspectionCapped: boolean;
+  readonly oldestOwnerExtractionPendingAt?: string;
+  readonly ownerExtractionAgeSeconds?: number;
   readonly queue: ChainNormalizationQueueStatus;
   readonly reasons: readonly string[];
 }
@@ -690,9 +715,40 @@ export interface CfieDemoReport {
 
 export class ResearchDatabase {
   readonly #database: SqlDatabase;
+  #databaseSizeCache: { readonly bytes: number; readonly refreshedAtMs: number } | undefined;
+  #databaseSizeRefresh: Promise<number> | undefined;
 
   public constructor(location: string) {
     this.#database = createSqlDatabase(location);
+  }
+
+  async #databaseSizeBytes(): Promise<number> {
+    const cached = this.#databaseSizeCache;
+    const now = Date.now();
+    if (cached && now - cached.refreshedAtMs < 300_000) return cached.bytes;
+    if (cached) {
+      if (!this.#databaseSizeRefresh) {
+        this.#databaseSizeRefresh = this.#refreshDatabaseSize().finally(() => {
+          this.#databaseSizeRefresh = undefined;
+        });
+        void this.#databaseSizeRefresh.catch(() => undefined);
+      }
+      return cached.bytes;
+    }
+    this.#databaseSizeRefresh ??= this.#refreshDatabaseSize().finally(() => {
+      this.#databaseSizeRefresh = undefined;
+    });
+    return this.#databaseSizeRefresh;
+  }
+
+  async #refreshDatabaseSize(): Promise<number> {
+    const result = await this.#database.query<{ database_size_bytes: string | number }>(
+      "SELECT pg_database_size(current_database()) AS database_size_bytes",
+    );
+    const bytes = Number(result.rows[0]?.database_size_bytes ?? 0);
+    if (!Number.isFinite(bytes) || bytes < 0) throw new Error("invalid database size");
+    this.#databaseSizeCache = { bytes, refreshedAtMs: Date.now() };
+    return bytes;
   }
 
   public async migrate(migrationsDirectory: string): Promise<void> {
@@ -1063,6 +1119,8 @@ export class ResearchDatabase {
 
   public async pendingFilteredTransactions(
     limit: number,
+    priority: "OLDEST" | "NEWEST" = "OLDEST",
+    receivedBefore?: string,
   ): Promise<readonly PendingFilteredTransaction[]> {
     if (!Number.isInteger(limit) || limit < 1 || limit > 10_000)
       throw new Error("pending filtered transaction limit must be between 1 and 10000");
@@ -1081,9 +1139,13 @@ export class ResearchDatabase {
         AND reconciliation.filter_id = transaction.filter_id
         AND reconciliation.signature = transaction.signature
        WHERE reconciliation.signature IS NULL
-       ORDER BY transaction.slot, transaction.signature
+         AND ($2::timestamptz IS NULL OR transaction.received_at <= $2)
+       ORDER BY
+         CASE WHEN $3::boolean THEN transaction.slot END DESC,
+         CASE WHEN NOT $3::boolean THEN transaction.slot END ASC,
+         transaction.signature
        LIMIT $1`,
-      [limit],
+      [limit, receivedBefore ?? null, priority === "NEWEST"],
     );
     return result.rows.map((row) => ({
       providerId: row.provider_id,
@@ -1141,10 +1203,24 @@ export class ResearchDatabase {
     };
   }
 
+  public async finalizedFilteredSignaturesForRawBlock(
+    rawBlockHash: `sha256:${string}`,
+  ): Promise<readonly string[]> {
+    const result = await this.#database.query<{ signature: string }>(
+      `SELECT DISTINCT normalization.signature
+       FROM filtered_transaction_normalizations normalization
+       WHERE normalization.raw_block_hash = $1
+       ORDER BY normalization.signature`,
+      [rawBlockHash],
+    );
+    return result.rows.map((row) => row.signature);
+  }
+
   public async linkExistingFinalizedFilteredTransactions(
     limit: number,
-    parserVersion = 3,
+    parserVersion = 4,
     normalizedAt = new Date().toISOString(),
+    priority: "OLDEST" | "NEWEST" = "OLDEST",
   ): Promise<number> {
     if (!Number.isInteger(limit) || limit < 1 || limit > 10_000)
       throw new Error("filtered normalization link limit must be between 1 and 10000");
@@ -1176,9 +1252,12 @@ export class ResearchDatabase {
           AND normalization.signature = reconciliation.signature
           AND normalization.parser_version = $2
          WHERE reconciliation.status = 'FINALIZED' AND normalization.signature IS NULL
-         ORDER BY filtered.slot, reconciliation.signature
+         ORDER BY
+           CASE WHEN $3::boolean THEN filtered.slot END DESC,
+           CASE WHEN NOT $3::boolean THEN filtered.slot END ASC,
+           reconciliation.signature
          LIMIT $1`,
-        [limit, parserVersion],
+        [limit, parserVersion, priority === "NEWEST"],
       );
       const events =
         candidates.rows.length === 0
@@ -1267,11 +1346,15 @@ export class ResearchDatabase {
          ON reconciliation.provider_id = filtered.provider_id
         AND reconciliation.filter_id = filtered.filter_id
         AND reconciliation.signature = filtered.signature
-       LEFT JOIN filtered_transaction_normalizations normalization
-         ON normalization.provider_id = filtered.provider_id
-        AND normalization.filter_id = filtered.filter_id
-        AND normalization.signature = filtered.signature
-        AND normalization.parser_version = 3
+       LEFT JOIN LATERAL (
+         SELECT candidate.normalized_at
+         FROM filtered_transaction_normalizations candidate
+         WHERE candidate.provider_id = filtered.provider_id
+           AND candidate.filter_id = filtered.filter_id
+           AND candidate.signature = filtered.signature
+         ORDER BY candidate.parser_version DESC
+         LIMIT 1
+       ) normalization ON true
        ORDER BY (normalization.normalized_at IS NOT NULL) DESC,
                 EXISTS (
                   SELECT 1
@@ -2312,20 +2395,36 @@ export class ResearchDatabase {
              AND candidate.retrieved_at <= run.dataset_cutoff
            ORDER BY candidate.valid_from DESC LIMIT 1
          ) verified ON true
+       ), observation_quality AS (
+         SELECT
+           coalesce(max(CASE WHEN stats.attname = 'token_account_address' THEN
+             CASE WHEN stats.n_distinct >= 0 THEN stats.n_distinct
+                  ELSE -stats.n_distinct * relation.reltuples END END), 0)
+             AS distinct_token_account_count,
+           coalesce(max(CASE WHEN stats.attname = 'owner_address' THEN
+             CASE WHEN stats.n_distinct >= 0 THEN stats.n_distinct
+                  ELSE -stats.n_distinct * relation.reltuples END END), 0)
+             AS distinct_owner_count
+         FROM pg_class relation
+         JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+         JOIN pg_stats stats
+           ON stats.schemaname = namespace.nspname AND stats.tablename = relation.relname
+         WHERE namespace.nspname = 'public'
+           AND relation.relname = 'solana_token_account_owner_observations'
+           AND stats.attname IN ('token_account_address', 'owner_address')
        )
        SELECT
          (SELECT count(*) FROM raw_chain_blocks WHERE chain = 'solana') AS archived_block_count,
          (SELECT count(*) FROM solana_owner_extractions) AS extracted_block_count,
          (SELECT count(*) FROM capital_event_owner_corrections) AS corrected_endpoint_count,
-         (SELECT count(DISTINCT token_account_address)
-            FROM solana_token_account_owner_observations) AS distinct_token_account_count,
-         (SELECT count(DISTINCT owner_address)
-            FROM solana_token_account_owner_observations) AS distinct_owner_count,
+         observation.distinct_token_account_count,
+         observation.distinct_owner_count,
          run.run_id, run.dataset_cutoff, quality.rolled_up_address_count,
          quality.rolled_up_endpoint_count, quality.verified_address_count,
          quality.verified_endpoint_count
        FROM (SELECT 1) seed LEFT JOIN latest_run run ON true
-       LEFT JOIN rollup_quality quality ON true`,
+       LEFT JOIN rollup_quality quality ON true
+       LEFT JOIN observation_quality observation ON true`,
       [asOf],
     );
     const row = result.rows[0];
@@ -2343,6 +2442,7 @@ export class ResearchDatabase {
       correctedEndpointCount: Number(row.corrected_endpoint_count),
       distinctTokenAccountCount: Number(row.distinct_token_account_count),
       distinctOwnerCount: Number(row.distinct_owner_count),
+      distinctCountsEstimated: true,
       ...(row.run_id === null ? {} : { rollupRunId: row.run_id }),
       ...(row.dataset_cutoff === null
         ? {}
@@ -2361,9 +2461,12 @@ export class ResearchDatabase {
   public async materializePumpSwapFlowWindows(
     datasetCutoff: string,
     generatedAt = new Date().toISOString(),
+    maximumWindows = 1_000,
   ): Promise<ProtocolFlowMaterializationResult> {
     const cutoff = toIsoTimestamp(datasetCutoff);
     const generated = toIsoTimestamp(generatedAt);
+    if (!Number.isInteger(maximumWindows) || maximumWindows < 1 || maximumWindows > 10_000)
+      throw new Error("maximumWindows must be between 1 and 10000");
     const nativeSolAssetId = deterministicDomainId("asset", "solana:native:SOL");
     const wrappedSolAssetId = deterministicDomainId(
       "asset",
@@ -2411,11 +2514,31 @@ export class ResearchDatabase {
          AND verified.retrieved_at <= flow.event_time AND verified.valid_from <= flow.event_time
          AND (verified.valid_to IS NULL OR verified.valid_to >= flow.event_time)
          AND flow.window_start + interval '5 minutes' <= $1
-       GROUP BY flow.window_start ORDER BY flow.window_start`,
-      [cutoff, nativeSolAssetId, wrappedSolAssetId],
+         AND NOT EXISTS (
+           SELECT 1 FROM protocol_flow_windows existing
+           WHERE existing.protocol_key = 'PUMPSWAP_FEE_RECIPIENTS'
+             AND existing.window_start = flow.window_start
+             AND existing.algorithm_version = 1
+         )
+       GROUP BY flow.window_start ORDER BY flow.window_start LIMIT $4`,
+      [cutoff, nativeSolAssetId, wrappedSolAssetId, maximumWindows],
     );
     let insertedWindowCount = 0;
-    const priorCounts: number[] = [];
+    const firstRow = result.rows[0];
+    const priorCounts =
+      firstRow === undefined
+        ? []
+        : (
+            await this.#database.query<{ event_count: string | number }>(
+              `SELECT event_count FROM protocol_flow_windows
+               WHERE protocol_key = 'PUMPSWAP_FEE_RECIPIENTS'
+                 AND algorithm_version = 1 AND window_start < $1
+               ORDER BY window_start DESC LIMIT 12`,
+              [toIsoTimestamp(firstRow.window_start)],
+            )
+          ).rows
+            .toReversed()
+            .map((row) => Number(row.event_count));
     for (const row of result.rows) {
       const eventCount = Number(row.event_count);
       const baseline = priorCounts.slice(-12);
@@ -2884,12 +3007,15 @@ export class ResearchDatabase {
              AND benchmark.benchmark_instrument_id = $2
              AND benchmark.labeling_version = 1
          )
-       ORDER BY outcome.observation_at, outcome.feature_id, outcome.horizon LIMIT $3`,
+       ORDER BY outcome.observation_at DESC, outcome.feature_id, outcome.horizon LIMIT $3`,
       [cutoff, instrumentId, maximumOutcomes],
     );
     if (candidates.rows.length === 0) return 0;
     const earliest = Math.min(
       ...candidates.rows.map((row) => new Date(toIsoTimestamp(row.observation_at)).getTime()),
+    );
+    const latestTarget = Math.max(
+      ...candidates.rows.map((row) => new Date(toIsoTimestamp(row.target_at)).getTime()),
     );
     const trades = await this.#database.query<{
       event_id: string;
@@ -2903,7 +3029,9 @@ export class ResearchDatabase {
         venue,
         instrumentId,
         new Date(earliest - maximumEntryAgeSeconds * 1000).toISOString(),
-        cutoff,
+        new Date(
+          Math.min(new Date(cutoff).getTime(), latestTarget + maximumExitDelaySeconds * 1000),
+        ).toISOString(),
       ],
     );
     const timeline = trades.rows.map((row) => ({
@@ -3225,15 +3353,87 @@ export class ResearchDatabase {
 
   public async pendingSolanaOwnerExtractionHashes(
     limit = 100,
+    filteredOnly = false,
   ): Promise<readonly `sha256:${string}`[]> {
     if (!Number.isInteger(limit) || limit < 1 || limit > 10_000)
       throw new Error("limit must be between 1 and 10000");
+    if (filteredOnly) {
+      // Bound the scan to the live envelope, but reserve a quarter of each
+      // batch for its oldest eligible rows. Without that lane, a continuous
+      // stream of new blocks can keep older work pending forever.
+      const lanes = ownerExtractionLaneLimits(limit);
+      const filtered = await this.#database.query<{ raw_object_hash: `sha256:${string}` }>(
+        `WITH recent_jobs AS MATERIALIZED (
+           SELECT raw_object_hash, slot, completed_at
+           FROM chain_normalization_jobs
+           WHERE status = 'COMPLETE'
+           ORDER BY available_at DESC, slot DESC
+           LIMIT 10001
+         ), pending_blocks AS MATERIALIZED (
+           SELECT job.raw_object_hash, max(job.slot) AS slot,
+             min(job.completed_at) AS completed_at
+           FROM recent_jobs job
+           WHERE NOT EXISTS (
+               SELECT 1 FROM solana_owner_extractions extraction
+               WHERE extraction.raw_object_hash = job.raw_object_hash
+             )
+             AND EXISTS (
+               SELECT 1 FROM filtered_transaction_normalizations normalization
+               WHERE normalization.raw_block_hash = job.raw_object_hash
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM chain_normalization_jobs active_job
+               WHERE active_job.raw_object_hash = job.raw_object_hash
+                 AND active_job.status IN ('PENDING', 'PROCESSING')
+             )
+           GROUP BY job.raw_object_hash
+         ), newest_blocks AS MATERIALIZED (
+           SELECT raw_object_hash, slot, completed_at
+           FROM pending_blocks
+           ORDER BY slot DESC
+           LIMIT $2
+         ), oldest_blocks AS MATERIALIZED (
+           SELECT pending.raw_object_hash, pending.slot, pending.completed_at
+           FROM pending_blocks pending
+           WHERE NOT EXISTS (
+             SELECT 1 FROM newest_blocks newest
+             WHERE newest.raw_object_hash = pending.raw_object_hash
+           )
+           ORDER BY pending.completed_at ASC NULLS LAST, pending.slot ASC
+           LIMIT $3
+         )
+         SELECT scheduled.raw_object_hash
+         FROM (
+           SELECT raw_object_hash, slot, 0 AS lane FROM newest_blocks
+           UNION ALL
+           SELECT raw_object_hash, slot, 1 AS lane FROM oldest_blocks
+         ) scheduled
+         ORDER BY scheduled.lane, scheduled.slot DESC
+         LIMIT $1`,
+        [limit, lanes.newest, lanes.oldest],
+      );
+      return filtered.rows.map((row) => row.raw_object_hash);
+    }
     const result = await this.#database.query<{ raw_object_hash: `sha256:${string}` }>(
       `SELECT block.raw_object_hash
        FROM raw_chain_blocks block
        LEFT JOIN solana_owner_extractions extraction
          ON extraction.raw_object_hash = block.raw_object_hash
        WHERE block.chain = 'solana' AND extraction.raw_object_hash IS NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM chain_normalization_jobs active_job
+           WHERE active_job.raw_object_hash = block.raw_object_hash
+             AND active_job.status IN ('PENDING', 'PROCESSING')
+         )
+         AND (
+           NOT EXISTS (
+             SELECT 1 FROM chain_normalization_jobs any_job
+             WHERE any_job.raw_object_hash = block.raw_object_hash
+           ) OR EXISTS (
+             SELECT 1 FROM chain_normalization_jobs job
+             WHERE job.raw_object_hash = block.raw_object_hash AND job.status = 'COMPLETE'
+           )
+         )
        ORDER BY block.source_time, block.slot LIMIT $1`,
       [limit],
     );
@@ -3245,6 +3445,10 @@ export class ResearchDatabase {
     observations: readonly SolanaTokenAccountOwnerObservation[],
     extractedAt: string,
     extractorVersion = 1,
+    normalizationJob?: {
+      readonly parserVersion: number;
+      readonly completedAt: string;
+    },
   ): Promise<SolanaOwnerExtractionResult> {
     const timestamp = toIsoTimestamp(extractedAt);
     if (!Number.isInteger(extractorVersion) || extractorVersion < 1)
@@ -3311,6 +3515,16 @@ export class ResearchDatabase {
            ON CONFLICT (event_id, endpoint_side) DO NOTHING`,
           [rawObjectHash],
         );
+      if (normalizationJob) {
+        const completion = await transaction.query(
+          `UPDATE chain_normalization_jobs
+           SET status = 'COMPLETE', completed_at = $3, updated_at = $3
+           WHERE raw_object_hash = $1 AND parser_version = $2 AND status = 'PROCESSING'`,
+          [rawObjectHash, normalizationJob.parserVersion, normalizationJob.completedAt],
+        );
+        if ((completion.affectedRows ?? 0) !== 1)
+          throw new Error("normalization job is not processing");
+      }
       return { rawObjectHash, observationCount: observations.length, insertedObservationCount };
     });
   }
@@ -6041,10 +6255,34 @@ export class ResearchDatabase {
       event_id: string;
       event_time: Date | string;
     }>(
-      `SELECT event.event_id, event.event_time
-       FROM capital_events event
-       WHERE event.asset_id = $1 AND event.event_time >= $2 AND event.event_time <= $3
-         AND EXISTS (
+      `WITH candidate_events AS MATERIALIZED (
+         SELECT candidate.event_id, candidate.event_time, max(candidate.priority) AS priority
+         FROM (
+           (SELECT event.event_id, event.event_time, 2 AS priority
+            FROM filtered_transaction_capital_events filtered
+            JOIN capital_events event ON event.event_id = filtered.event_id
+            WHERE event.asset_id = $1 AND event.event_time >= $2 AND event.event_time <= $3
+            ORDER BY event.event_time DESC, event.event_id DESC
+            LIMIT LEAST(GREATEST($4 * 20, $4), 10000))
+           UNION ALL
+           (SELECT event.event_id, event.event_time, 1 AS priority
+            FROM capital_flow_episodes episode
+            JOIN capital_events event ON event.event_id = episode.anchor_event_id
+            WHERE event.asset_id = $1 AND event.event_time >= $2 AND event.event_time <= $3
+            ORDER BY event.event_time DESC, event.event_id DESC
+            LIMIT LEAST(GREATEST($4 * 20, $4), 10000))
+           UNION ALL
+           (SELECT event.event_id, event.event_time, 0 AS priority
+            FROM capital_events event
+            WHERE event.asset_id = $1 AND event.event_time >= $2 AND event.event_time <= $3
+            ORDER BY event.event_time DESC, event.event_id DESC
+            LIMIT LEAST(GREATEST($4 * 20, $4), 10000))
+         ) candidate
+         GROUP BY candidate.event_id, candidate.event_time
+       )
+       SELECT event.event_id, event.event_time
+       FROM candidate_events event
+       WHERE EXISTS (
            SELECT 1 FROM reference_price_snapshots entry
            WHERE entry.base_asset = 'SOL' AND entry.quote_asset = 'USD'
              AND entry.status = 'PUBLISHED' AND entry.as_of <= event.event_time
@@ -6069,14 +6307,7 @@ export class ResearchDatabase {
                  AND outcome.horizon = horizon.name AND outcome.labeling_version = 1
              )
          )
-       ORDER BY EXISTS (
-                  SELECT 1 FROM filtered_transaction_capital_events filtered
-                  WHERE filtered.event_id = event.event_id
-                ) DESC,
-                EXISTS (
-                  SELECT 1 FROM capital_flow_episodes episode
-                  WHERE episode.anchor_event_id = event.event_id
-                ) DESC,
+       ORDER BY event.priority DESC,
                 event.event_time DESC,
                 event.event_id DESC
        LIMIT $4`,
@@ -6192,6 +6423,47 @@ export class ResearchDatabase {
       throw new Error("maximum benchmark exit delay must be positive");
     if (!Number.isInteger(maximumEvents) || maximumEvents < 1 || maximumEvents > 100_000)
       throw new Error("maximum benchmark events must be between 1 and 100000");
+    const candidates = await this.#database.query<{
+      event_id: string;
+      horizon: string;
+      event_at: Date | string;
+      target_at: Date | string;
+      sol_return_pct: string;
+    }>(
+      `WITH recent_events AS MATERIALIZED (
+         SELECT event_id
+         FROM capital_events
+         WHERE event_time <= $1
+         ORDER BY event_time DESC, event_id DESC
+         LIMIT 1000
+       )
+       SELECT outcome.event_id, outcome.horizon, outcome.event_at, outcome.target_at,
+              outcome.return_pct::text AS sol_return_pct
+       FROM recent_events recent
+       JOIN capital_event_forward_outcomes outcome ON outcome.event_id = recent.event_id
+       WHERE outcome.target_at <= $1
+         AND NOT EXISTS (
+           SELECT 1 FROM capital_event_benchmark_outcomes benchmark
+           WHERE benchmark.event_id = outcome.event_id AND benchmark.horizon = outcome.horizon
+             AND benchmark.benchmark_instrument_id = $2 AND benchmark.labeling_version = 1
+         )
+       ORDER BY outcome.event_at DESC, outcome.event_id, outcome.horizon
+       LIMIT $3`,
+      [input.asOf, input.instrumentId, maximumEvents],
+    );
+    if (candidates.rows.length === 0) return 0;
+    const candidateEventTimes = candidates.rows.map((candidate) =>
+      new Date(toIsoTimestamp(candidate.event_at)).getTime(),
+    );
+    const candidateTargetTimes = candidates.rows.map((candidate) =>
+      new Date(toIsoTimestamp(candidate.target_at)).getTime(),
+    );
+    const earliestTradeAt = new Date(
+      Math.min(...candidateEventTimes) - maximumEntryAgeSeconds * 1000,
+    ).toISOString();
+    const latestTradeAt = new Date(
+      Math.max(...candidateTargetTimes) + maximumExitDelaySeconds * 1000,
+    ).toISOString();
     const trades = await this.#database.query<{
       event_id: string;
       event_time: Date | string;
@@ -6200,9 +6472,9 @@ export class ResearchDatabase {
       `SELECT event_id, event_time, price::text
        FROM canonical_market_events
        WHERE venue = $1 AND instrument_id = $2 AND event_type = 'TRADE'
-         AND price IS NOT NULL AND event_time <= $3
+         AND price IS NOT NULL AND event_time >= $3 AND event_time <= $4
        ORDER BY event_time, event_id`,
-      [input.venue, input.instrumentId, input.asOf],
+      [input.venue, input.instrumentId, earliestTradeAt, latestTradeAt],
     );
     const timeline = trades.rows.map((trade) => ({
       eventId: trade.event_id,
@@ -6211,33 +6483,6 @@ export class ResearchDatabase {
       price: new Decimal(trade.price),
     }));
     if (timeline.length === 0) return 0;
-    const earliestEventAt = new Date(
-      (timeline[0]?.timestamp ?? 0) - maximumEntryAgeSeconds * 1000,
-    ).toISOString();
-    const candidates = await this.#database.query<{
-      event_id: string;
-      horizon: string;
-      event_at: Date | string;
-      target_at: Date | string;
-      sol_return_pct: string;
-    }>(
-      `SELECT outcome.event_id, outcome.horizon, outcome.event_at, outcome.target_at,
-              outcome.return_pct::text AS sol_return_pct
-       FROM capital_event_forward_outcomes outcome
-       WHERE outcome.event_at >= $1 AND outcome.target_at <= $2
-         AND NOT EXISTS (
-           SELECT 1 FROM capital_event_benchmark_outcomes benchmark
-           WHERE benchmark.event_id = outcome.event_id AND benchmark.horizon = outcome.horizon
-             AND benchmark.benchmark_instrument_id = $3 AND benchmark.labeling_version = 1
-         )
-       ORDER BY EXISTS (
-                  SELECT 1 FROM capital_flow_episodes episode
-                  WHERE episode.anchor_event_id = outcome.event_id
-                ) DESC,
-                outcome.event_at DESC, outcome.event_id, outcome.horizon
-       LIMIT $4`,
-      [earliestEventAt, input.asOf, input.instrumentId, maximumEvents],
-    );
     let labeled = 0;
     for (const candidate of candidates.rows) {
       const eventAt = toIsoTimestamp(candidate.event_at);
@@ -6348,11 +6593,206 @@ export class ResearchDatabase {
       (SELECT count(*)::int FROM paper_agent_runs WHERE outcome='REJECTED') AS rejected,
       (SELECT count(*)::int FROM paper_agent_runs WHERE outcome='HALTED') AS halted
       FROM paper_agent_jobs`);
+    const experiments = await this.#database.query<{
+      strategy_id: string;
+      version: string;
+      status: string;
+      evaluations: number;
+      proposals: number;
+      no_trades: number;
+      latest_evaluation_at: Date | string | null;
+    }>(
+      `SELECT definitions.strategy_id,definitions.version,definitions.status,
+              count(evaluations.evaluation_id)::int AS evaluations,
+              count(evaluations.evaluation_id) FILTER (WHERE evaluations.decision='PROPOSE')::int AS proposals,
+              count(evaluations.evaluation_id) FILTER (WHERE evaluations.decision='NO_TRADE')::int AS no_trades,
+              max(evaluations.evaluated_at) AS latest_evaluation_at
+       FROM strategy_service_definitions definitions
+       LEFT JOIN strategy_evaluations evaluations
+         ON evaluations.strategy_version_id=definitions.strategy_version_id
+       GROUP BY definitions.strategy_version_id,definitions.strategy_id,
+                definitions.version,definitions.status
+       ORDER BY definitions.strategy_id,definitions.version`,
+    );
     return {
       authority: "PAPER_ONLY_NO_EXECUTION",
       observedAt: new Date().toISOString(),
       strategy: strategy.rows[0],
       pipeline: pipeline.rows[0],
+      experiments: experiments.rows.map((row) => ({
+        ...row,
+        latest_evaluation_at:
+          row.latest_evaluation_at === null ? null : toIsoTimestamp(row.latest_evaluation_at),
+      })),
+    };
+  }
+
+  public async revenueBuybackExperimentReport(): Promise<Record<string, unknown>> {
+    const strategy = await this.#database.query<{
+      strategy_id: string;
+      version: string;
+      status: string;
+      evaluations: number;
+      proposals: number;
+      latest_evaluation_at: Date | string | null;
+    }>(
+      `SELECT definitions.strategy_id,definitions.version,definitions.status,
+              count(DISTINCT evaluations.evaluation_id)::int AS evaluations,
+              count(DISTINCT proposals.proposal_id)::int AS proposals,
+              max(evaluations.evaluated_at) AS latest_evaluation_at
+       FROM strategy_service_definitions definitions
+       LEFT JOIN strategy_evaluations evaluations
+         ON evaluations.strategy_version_id=definitions.strategy_version_id
+       LEFT JOIN strategy_trade_proposals proposals
+         ON proposals.strategy_version_id=definitions.strategy_version_id
+       WHERE definitions.strategy_id='CFIE_REVENUE_BUYBACK_DIVERGENCE'
+       GROUP BY definitions.strategy_version_id,definitions.strategy_id,
+                definitions.version,definitions.status
+       ORDER BY definitions.version DESC LIMIT 1`,
+    );
+    const latestRanking = await this.#database.query<{
+      ranking_run_id: string;
+      observed_at: Date | string;
+      candidate_count: number;
+      selected_count: number;
+      ranked_candidates: unknown;
+      excluded_candidates: unknown;
+    }>(
+      `SELECT ranking_run_id,observed_at,candidate_count,selected_count,
+              ranked_candidates,excluded_candidates
+       FROM revenue_buyback_ranking_runs
+       ORDER BY observed_at DESC,ranking_run_id DESC LIMIT 1`,
+    );
+    const positions = await this.#database.query<{
+      open_positions: number;
+      closed_positions: number;
+      realized_pnl_usd: string;
+      wins: number;
+      losses: number;
+      gross_profit_usd: string;
+      gross_loss_usd: string;
+    }>(`SELECT
+      (SELECT count(*)::int FROM revenue_buyback_backtest_position_events opened
+       WHERE opened.event_type='OPEN' AND NOT EXISTS (
+         SELECT 1 FROM revenue_buyback_backtest_position_events closed
+         WHERE closed.position_id=opened.position_id AND closed.event_type='CLOSE')) AS open_positions,
+      count(*) FILTER (WHERE event_type='CLOSE')::int AS closed_positions,
+      coalesce(sum(realized_pnl_usd) FILTER (WHERE event_type='CLOSE'),0)::text AS realized_pnl_usd,
+      count(*) FILTER (WHERE event_type='CLOSE' AND realized_pnl_usd>0)::int AS wins,
+      count(*) FILTER (WHERE event_type='CLOSE' AND realized_pnl_usd<=0)::int AS losses,
+      coalesce(sum(realized_pnl_usd) FILTER (WHERE event_type='CLOSE' AND realized_pnl_usd>0),0)::text AS gross_profit_usd,
+      coalesce(abs(sum(realized_pnl_usd) FILTER (WHERE event_type='CLOSE' AND realized_pnl_usd<0)),0)::text AS gross_loss_usd
+      FROM revenue_buyback_backtest_position_events`);
+    const feed = await this.#database.query<{
+      snapshots: number;
+      tokens: number;
+      latest_observed_at: Date | string | null;
+    }>(`SELECT count(*)::int AS snapshots,count(DISTINCT candidate_mint)::int AS tokens,
+              max(observed_at) AS latest_observed_at
+       FROM revenue_buyback_fundamentals`);
+    const openMarks = await this.#database.query<{
+      position_id: string;
+      candidate_mint: string;
+      opened_at: Date | string;
+      entry_price_usd: string;
+      current_price_usd: string | null;
+      latest_mark_at: Date | string | null;
+      notional_usd: string;
+      modeled_round_trip_cost_bps: string;
+      unrealized_pnl_usd: string | null;
+    }>(
+      `WITH open_positions AS (
+         SELECT opened.*
+         FROM revenue_buyback_backtest_position_events opened
+         WHERE opened.event_type='OPEN' AND NOT EXISTS (
+           SELECT 1 FROM revenue_buyback_backtest_position_events closed
+           WHERE closed.position_id=opened.position_id AND closed.event_type='CLOSE'
+         )
+       )
+       SELECT open.position_id,open.candidate_mint,open.observed_at AS opened_at,
+              open.token_price_usd::text AS entry_price_usd,
+              mark.token_price_usd::text AS current_price_usd,
+              mark.observed_at AS latest_mark_at,
+              open.notional_usd::text AS notional_usd,
+              (open.modeled_cost_bps + 100)::text AS modeled_round_trip_cost_bps,
+              CASE WHEN mark.token_price_usd IS NULL THEN NULL ELSE
+                (open.normalized_token_units * mark.token_price_usd - open.notional_usd
+                 - open.notional_usd * open.modeled_cost_bps / 10000
+                 - open.normalized_token_units * mark.token_price_usd * 100 / 10000)::text
+              END AS unrealized_pnl_usd
+       FROM open_positions open
+       LEFT JOIN LATERAL (
+         SELECT token_price_usd,observed_at
+         FROM revenue_buyback_fundamentals
+         WHERE candidate_mint=open.candidate_mint
+           AND observed_at>=open.observed_at
+         ORDER BY observed_at DESC,fundamental_snapshot_id DESC LIMIT 1
+       ) mark ON true
+       ORDER BY open.observed_at,open.position_id`,
+    );
+    const strategyRow = strategy.rows[0];
+    const rankingRow = latestRanking.rows[0];
+    const positionRow = positions.rows[0];
+    const grossLoss = Number(positionRow?.gross_loss_usd ?? 0);
+    const markedOpenPositions = openMarks.rows.filter((row) => row.unrealized_pnl_usd !== null);
+    const unrealizedPnlUsd = markedOpenPositions.reduce(
+      (sum, row) => sum + Number(row.unrealized_pnl_usd),
+      0,
+    );
+    const realizedPnlUsd = Number(positionRow?.realized_pnl_usd ?? 0);
+    return {
+      authority: "READ_ONLY_RESEARCH_EXPERIMENT",
+      observedAt: new Date().toISOString(),
+      strategy: strategyRow
+        ? {
+            ...strategyRow,
+            latest_evaluation_at:
+              strategyRow.latest_evaluation_at === null
+                ? null
+                : toIsoTimestamp(strategyRow.latest_evaluation_at),
+          }
+        : null,
+      feed: {
+        ...(feed.rows[0] ?? { snapshots: 0, tokens: 0, latest_observed_at: null }),
+        latest_observed_at:
+          feed.rows[0]?.latest_observed_at == null
+            ? null
+            : toIsoTimestamp(feed.rows[0].latest_observed_at),
+      },
+      latestRanking: rankingRow
+        ? { ...rankingRow, observed_at: toIsoTimestamp(rankingRow.observed_at) }
+        : null,
+      scorecard: {
+        ...(positionRow ?? {
+          open_positions: 0,
+          closed_positions: 0,
+          realized_pnl_usd: "0",
+          wins: 0,
+          losses: 0,
+          gross_profit_usd: "0",
+          gross_loss_usd: "0",
+        }),
+        profitFactor:
+          grossLoss === 0 ? null : Number(positionRow?.gross_profit_usd ?? 0) / grossLoss,
+        markedOpenPositions: markedOpenPositions.length,
+        unrealizedPnlUsd,
+        totalMarkedPnlUsd: realizedPnlUsd + unrealizedPnlUsd,
+        openWinners: markedOpenPositions.filter((row) => Number(row.unrealized_pnl_usd) > 0).length,
+        openLosers: markedOpenPositions.filter((row) => Number(row.unrealized_pnl_usd) <= 0).length,
+      },
+      openPositions: openMarks.rows.map((row) => ({
+        positionId: row.position_id,
+        candidateMint: row.candidate_mint,
+        openedAt: toIsoTimestamp(row.opened_at),
+        entryPriceUsd: Number(row.entry_price_usd),
+        currentPriceUsd: row.current_price_usd === null ? null : Number(row.current_price_usd),
+        latestMarkAt: row.latest_mark_at === null ? null : toIsoTimestamp(row.latest_mark_at),
+        notionalUsd: Number(row.notional_usd),
+        modeledRoundTripCostBps: Number(row.modeled_round_trip_cost_bps),
+        unrealizedPnlUsd: row.unrealized_pnl_usd === null ? null : Number(row.unrealized_pnl_usd),
+      })),
+      disclosure:
+        "Research positions use point-in-time public fundamentals, normalized token units, current public marks, and a 100 bps modeled cost on each side. They are not live trades or recommendations.",
     };
   }
 
@@ -6427,6 +6867,21 @@ export class ResearchDatabase {
         ],
       );
 
+      const canonicalRawBlock = await transaction.query<{ raw_object_hash: string }>(
+        `SELECT raw_object_hash FROM raw_chain_blocks
+         WHERE provider_id = $1 AND chain = $2 AND slot = $3`,
+        [candidate.provenance.sourceProvider, block.chain, block.sequence],
+      );
+      if (canonicalRawBlock.rows[0]?.raw_object_hash !== rawRef) {
+        return {
+          rawObservationsInserted: raw.affectedRows ?? 0,
+          rawBlocksInserted: rawBlock.affectedRows ?? 0,
+          assetsInserted: 0,
+          entitiesInserted: 0,
+          eventsInserted: 0,
+        };
+      }
+
       const assetRows = candidate.assets.map((asset) => {
         if (!Number.isInteger(asset.decimals) || asset.decimals < 0 || asset.decimals > 18)
           throw new Error("invalid normalized capital asset");
@@ -6447,7 +6902,7 @@ export class ResearchDatabase {
          FROM jsonb_to_recordset($1::jsonb) AS x(
            asset_id text, chain text, mint text, token_program text, decimals smallint,
            metadata_status text, first_observed_at timestamptz)
-         ON CONFLICT (asset_id) DO NOTHING`,
+         ON CONFLICT DO NOTHING`,
         [JSON.stringify(assetRows)],
       );
       const storedAssets = await transaction.query<{
@@ -6459,14 +6914,20 @@ export class ResearchDatabase {
         metadata_status: string;
       }>(
         `SELECT asset_id, chain, mint, token_program, decimals, metadata_status FROM assets
-         WHERE asset_id IN (SELECT jsonb_array_elements_text($1::jsonb))`,
-        [JSON.stringify(candidate.assets.map((asset) => asset.assetId))],
+         WHERE asset_id IN (SELECT jsonb_array_elements_text($1::jsonb))
+            OR mint IN (SELECT jsonb_array_elements_text($2::jsonb))`,
+        [
+          JSON.stringify(candidate.assets.map((asset) => asset.assetId)),
+          JSON.stringify(candidate.assets.map((asset) => asset.mint)),
+        ],
       );
       const assetsById = new Map(storedAssets.rows.map((row) => [row.asset_id, row]));
+      const assetsByMint = new Map(storedAssets.rows.map((row) => [row.mint, row]));
       for (const asset of candidate.assets) {
-        const row = assetsById.get(asset.assetId);
+        const row = assetsById.get(asset.assetId) ?? assetsByMint.get(asset.mint);
         if (
-          row?.chain !== asset.chain ||
+          row?.asset_id !== asset.assetId ||
+          row.chain !== asset.chain ||
           row.mint !== asset.mint ||
           row.token_program !== asset.tokenProgram ||
           row.decimals !== asset.decimals ||
@@ -6571,14 +7032,28 @@ export class ResearchDatabase {
          ON CONFLICT (event_id) DO NOTHING`,
         [JSON.stringify(eventRows)],
       );
-      const storedEvents = await transaction.query<{ event_id: string; record_hash: string }>(
-        `SELECT event_id, record_hash FROM capital_events
+      const storedEvents = await transaction.query<{
+        event_id: string;
+        ingest_time: Date | string;
+        raw_ref: `sha256:${string}`;
+        record_hash: string;
+      }>(
+        `SELECT event_id, ingest_time, raw_ref, record_hash FROM capital_events
          WHERE event_id IN (SELECT jsonb_array_elements_text($1::jsonb))`,
         [JSON.stringify(events.map((event) => event.eventId))],
       );
-      const eventHashes = new Map(storedEvents.rows.map((row) => [row.event_id, row.record_hash]));
+      const storedEventsById = new Map(storedEvents.rows.map((row) => [row.event_id, row]));
       for (const event of events) {
-        if (eventHashes.get(event.eventId) !== contentHash(event))
+        const stored = storedEventsById.get(event.eventId);
+        const exactHash = contentHash(event);
+        const firstSeenProvenanceHash = stored
+          ? contentHash({
+              ...event,
+              ingestTime: toIsoTimestamp(stored.ingest_time),
+              rawRef: stored.raw_ref,
+            })
+          : undefined;
+        if (stored?.record_hash !== exactHash && stored?.record_hash !== firstSeenProvenanceHash)
           throw new Error("capital-event identity collision");
       }
 
@@ -6626,7 +7101,7 @@ export class ResearchDatabase {
              AND signature IN (SELECT jsonb_array_elements_text($1::jsonb))`,
           [JSON.stringify(transactionSignatures)],
         );
-        for (const row of reconciled.rows) {
+        const normalizationRows = reconciled.rows.map((row) => {
           const eventIds = eventIdsBySignature.get(row.signature) ?? [];
           const normalization = {
             providerId: row.provider_id,
@@ -6637,49 +7112,73 @@ export class ResearchDatabase {
             eventCount: eventIds.length,
             normalizedAt: candidate.provenance.ingestedAt,
           };
-          const normalizationInsert = await transaction.query(
-            `INSERT INTO filtered_transaction_normalizations
-              (provider_id, filter_id, signature, parser_version, raw_block_hash, event_count,
-               normalized_at, record_hash)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-             ON CONFLICT (provider_id, filter_id, signature, parser_version) DO NOTHING`,
-            [
-              normalization.providerId,
-              normalization.filterId,
-              normalization.signature,
-              normalization.parserVersion,
-              normalization.rawBlockHash,
-              normalization.eventCount,
-              normalization.normalizedAt,
-              contentHash(normalization),
-            ],
-          );
-          if ((normalizationInsert.affectedRows ?? 0) === 0) {
-            const existing = await transaction.query<{ record_hash: string }>(
-              `SELECT record_hash FROM filtered_transaction_normalizations
-               WHERE provider_id = $1 AND filter_id = $2 AND signature = $3
-                 AND parser_version = $4`,
-              [row.provider_id, row.filter_id, row.signature, normalization.parserVersion],
-            );
-            if (existing.rows[0]?.record_hash !== contentHash(normalization))
-              throw new Error(`filtered normalization identity collision: ${row.signature}`);
-          }
-          if (eventIds.length > 0)
-            await transaction.query(
-              `INSERT INTO filtered_transaction_capital_events
-                (provider_id, filter_id, signature, parser_version, event_id)
-               SELECT $1,$2,$3,$4,event_id
-               FROM jsonb_array_elements_text($5::jsonb) event_id
-               ON CONFLICT DO NOTHING`,
-              [
-                row.provider_id,
-                row.filter_id,
-                row.signature,
-                normalization.parserVersion,
-                JSON.stringify(eventIds),
-              ],
-            );
+          return {
+            provider_id: normalization.providerId,
+            filter_id: normalization.filterId,
+            signature: normalization.signature,
+            parser_version: normalization.parserVersion,
+            raw_block_hash: normalization.rawBlockHash,
+            event_count: normalization.eventCount,
+            normalized_at: normalization.normalizedAt,
+            record_hash: contentHash(normalization),
+            event_ids: eventIds,
+          };
+        });
+        await transaction.query(
+          `INSERT INTO filtered_transaction_normalizations
+            (provider_id, filter_id, signature, parser_version, raw_block_hash, event_count,
+             normalized_at, record_hash)
+           SELECT provider_id, filter_id, signature, parser_version, raw_block_hash, event_count,
+                  normalized_at, record_hash
+           FROM jsonb_to_recordset($1::jsonb) AS item(
+             provider_id text, filter_id text, signature text, parser_version integer,
+             raw_block_hash text, event_count integer, normalized_at timestamptz,
+             record_hash text, event_ids jsonb)
+           ON CONFLICT (provider_id, filter_id, signature, parser_version) DO NOTHING`,
+          [JSON.stringify(normalizationRows)],
+        );
+        const storedNormalizations = await transaction.query<{
+          provider_id: string;
+          filter_id: string;
+          signature: string;
+          parser_version: number;
+          record_hash: string;
+        }>(
+          `SELECT stored.provider_id, stored.filter_id, stored.signature,
+                  stored.parser_version, stored.record_hash
+           FROM filtered_transaction_normalizations stored
+           JOIN jsonb_to_recordset($1::jsonb) AS expected(
+             provider_id text, filter_id text, signature text, parser_version integer,
+             record_hash text)
+             ON stored.provider_id = expected.provider_id
+            AND stored.filter_id = expected.filter_id
+            AND stored.signature = expected.signature
+            AND stored.parser_version = expected.parser_version`,
+          [JSON.stringify(normalizationRows)],
+        );
+        const storedNormalizationHashes = new Map(
+          storedNormalizations.rows.map((row) => [
+            `${row.provider_id}\u0000${row.filter_id}\u0000${row.signature}\u0000${String(row.parser_version)}`,
+            row.record_hash,
+          ]),
+        );
+        for (const row of normalizationRows) {
+          const key = `${row.provider_id}\u0000${row.filter_id}\u0000${row.signature}\u0000${String(row.parser_version)}`;
+          if (storedNormalizationHashes.get(key) !== row.record_hash)
+            throw new Error(`filtered normalization identity collision: ${row.signature}`);
         }
+        await transaction.query(
+          `INSERT INTO filtered_transaction_capital_events
+            (provider_id, filter_id, signature, parser_version, event_id)
+           SELECT item.provider_id, item.filter_id, item.signature, item.parser_version,
+                  event_id.value
+           FROM jsonb_to_recordset($1::jsonb) AS item(
+             provider_id text, filter_id text, signature text, parser_version integer,
+             event_ids jsonb)
+           CROSS JOIN LATERAL jsonb_array_elements_text(item.event_ids) event_id(value)
+           ON CONFLICT DO NOTHING`,
+          [JSON.stringify(normalizationRows)],
+        );
       }
 
       return {
@@ -6906,9 +7405,12 @@ export class ResearchDatabase {
             `INSERT INTO chain_normalization_jobs
               (raw_object_hash, parser_version, provider_id, chain, slot, status, attempts,
                available_at, created_at, updated_at)
-             VALUES ($1,3,$2,$3,$4,'PENDING',0,$5,$5,$5)
+             SELECT block.raw_object_hash,4,block.provider_id,block.chain,block.slot,
+                    'PENDING',0,block.ingested_at,block.ingested_at,block.ingested_at
+             FROM raw_chain_blocks block
+             WHERE block.provider_id = $1 AND block.chain = $2 AND block.slot = $3
              ON CONFLICT (raw_object_hash, parser_version) DO NOTHING`,
-            [item.rawRef, "solana-rpc", item.block.chain, item.block.sequence, item.storedAt],
+            ["solana-rpc", item.block.chain, item.block.sequence],
           );
         }
       });
@@ -6970,6 +7472,7 @@ export class ResearchDatabase {
     now: string,
     leaseMs: number,
     limit: number,
+    priority: "OLDEST" | "NEWEST" = "OLDEST",
   ): Promise<readonly ChainNormalizationJob[]> {
     if (!Number.isInteger(leaseMs) || leaseMs < 1000) throw new Error("lease must be at least 1s");
     if (!Number.isInteger(limit) || limit < 1 || limit > 100)
@@ -6989,7 +7492,10 @@ export class ResearchDatabase {
          FROM chain_normalization_jobs
          WHERE (status = 'PENDING' AND available_at <= $1)
             OR (status = 'PROCESSING' AND claimed_at <= $2)
-         ORDER BY slot, raw_object_hash
+         ORDER BY
+           CASE WHEN $4::boolean THEN slot END DESC,
+           CASE WHEN NOT $4::boolean THEN slot END ASC,
+           raw_object_hash
          FOR UPDATE SKIP LOCKED
          LIMIT $3
        )
@@ -7001,7 +7507,7 @@ export class ResearchDatabase {
          AND job.parser_version = candidates.parser_version
        RETURNING job.raw_object_hash, job.parser_version, job.provider_id, job.chain,
                  job.slot::text, job.attempts, job.created_at`,
-      [now, leaseCutoff, limit],
+      [now, leaseCutoff, limit, priority === "NEWEST"],
     );
     return result.rows.map((row) => ({
       rawObjectHash: row.raw_object_hash,
@@ -7041,6 +7547,15 @@ export class ResearchDatabase {
         ? {}
         : { oldestPendingAt: toIsoTimestamp(row.oldest_pending_at) }),
     };
+  }
+
+  public async activeChainNormalizationQueueSize(): Promise<number> {
+    const result = await this.#database.query<{ active: string | number }>(
+      `SELECT count(*) AS active
+       FROM chain_normalization_jobs
+       WHERE status IN ('PENDING', 'PROCESSING')`,
+    );
+    return Number(result.rows[0]?.active ?? 0);
   }
 
   public async enforceRawRetention(
@@ -7159,6 +7674,180 @@ export class ResearchDatabase {
           result.marketMessagesDeleted,
           result.normalizationJobsDeleted,
           result.rawObservationLinksCleared,
+        ],
+      );
+      return result;
+    });
+  }
+
+  public async pruneProcessedRawPayloads(
+    maximumObjects: number,
+    executedAt = new Date().toISOString(),
+  ): Promise<RawPayloadPruneResult> {
+    if (!Number.isInteger(maximumObjects) || maximumObjects < 1 || maximumObjects > 10_000)
+      throw new Error("raw payload prune limit must be between 1 and 10000");
+    const timestamp = toIsoTimestamp(executedAt);
+    return this.#database.transaction(async (transaction) => {
+      const candidates = await transaction.query<{
+        object_hash: `sha256:${string}`;
+        compressed_bytes: string | number;
+      }>(
+        `SELECT object.object_hash, object.compressed_bytes
+         FROM raw_objects object
+         WHERE object.payload IS NOT NULL
+           AND EXISTS (
+             SELECT 1 FROM chain_normalization_jobs complete_job
+             WHERE complete_job.raw_object_hash = object.object_hash
+               AND complete_job.status = 'COMPLETE'
+           )
+           AND EXISTS (
+             SELECT 1 FROM filtered_transaction_normalizations normalization
+             WHERE normalization.raw_block_hash = object.object_hash
+           )
+           AND EXISTS (
+             SELECT 1 FROM solana_owner_extractions extraction
+             WHERE extraction.raw_object_hash = object.object_hash
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM chain_normalization_jobs active_job
+             WHERE active_job.raw_object_hash = object.object_hash
+               AND active_job.status IN ('PENDING', 'PROCESSING')
+           )
+         ORDER BY object.created_at, object.object_hash
+         LIMIT $1
+         FOR UPDATE OF object SKIP LOCKED`,
+        [maximumObjects],
+      );
+      const hashes = candidates.rows.map((row) => row.object_hash);
+      const encodedHashes = JSON.stringify(hashes);
+      await transaction.query("SELECT set_config('cfie.retention_prune', 'enabled', true)");
+      const pruned = await transaction.query(
+        `UPDATE raw_objects
+         SET payload = NULL, payload_pruned_at = $2
+         WHERE object_hash IN (SELECT jsonb_array_elements_text($1::jsonb))
+           AND payload IS NOT NULL`,
+        [encodedHashes, timestamp],
+      );
+      const result: RawPayloadPruneResult = {
+        pruneRunId: deterministicDomainId("raw_payload_prune", `${timestamp}:${encodedHashes}`),
+        executedAt: timestamp,
+        maximumObjects,
+        objectsPruned: pruned.affectedRows ?? 0,
+        compressedBytesPruned: candidates.rows.reduce(
+          (sum, row) => sum + Number(row.compressed_bytes),
+          0,
+        ),
+      };
+      if (result.objectsPruned !== hashes.length)
+        throw new Error("raw payload prune candidate set changed during pruning");
+      await transaction.query(
+        `INSERT INTO raw_payload_prune_runs
+          (prune_run_id, executed_at, maximum_objects, objects_pruned, compressed_bytes_pruned)
+         VALUES ($1,$2,$3,$4,$5)`,
+        [
+          result.pruneRunId,
+          result.executedAt,
+          result.maximumObjects,
+          result.objectsPruned,
+          result.compressedBytesPruned,
+        ],
+      );
+      return result;
+    });
+  }
+
+  public async pruneNormalizedFilteredTransactionPayloads(
+    maximumTransactions: number,
+    executedAt = new Date().toISOString(),
+  ): Promise<FilteredTransactionPayloadPruneResult> {
+    if (
+      !Number.isInteger(maximumTransactions) ||
+      maximumTransactions < 1 ||
+      maximumTransactions > 10_000
+    )
+      throw new Error("filtered payload prune limit must be between 1 and 10000");
+    const timestamp = toIsoTimestamp(executedAt);
+    return this.#database.transaction(async (transaction) => {
+      const candidates = await transaction.query<{
+        provider_id: string;
+        filter_id: string;
+        signature: string;
+        raw_object_hash: `sha256:${string}`;
+        compressed_bytes: string | number;
+      }>(
+        `SELECT filtered.provider_id, filtered.filter_id, filtered.signature,
+                filtered.raw_object_hash, object.compressed_bytes
+         FROM raw_filtered_transactions filtered
+         JOIN raw_objects object ON object.object_hash = filtered.raw_object_hash
+         WHERE filtered.payload IS NOT NULL
+           AND EXISTS (
+             SELECT 1 FROM filtered_transaction_normalizations normalization
+             WHERE normalization.provider_id = filtered.provider_id
+               AND normalization.filter_id = filtered.filter_id
+               AND normalization.signature = filtered.signature
+           )
+         ORDER BY filtered.received_at, filtered.provider_id,
+                  filtered.filter_id, filtered.signature
+         LIMIT $1
+         FOR UPDATE OF filtered, object SKIP LOCKED`,
+        [maximumTransactions],
+      );
+      const identities = candidates.rows.map((row) => ({
+        providerId: row.provider_id,
+        filterId: row.filter_id,
+        signature: row.signature,
+        rawObjectHash: row.raw_object_hash,
+      }));
+      const encodedIdentities = JSON.stringify(identities);
+      const rawObjectHashes = JSON.stringify(candidates.rows.map((row) => row.raw_object_hash));
+      await transaction.query("SELECT set_config('cfie.retention_prune', 'enabled', true)");
+      const filtered = await transaction.query(
+        `UPDATE raw_filtered_transactions target
+         SET payload = NULL, payload_pruned_at = $2
+         FROM jsonb_to_recordset($1::jsonb) AS item(
+           "providerId" text, "filterId" text, signature text, "rawObjectHash" text)
+         WHERE target.provider_id = item."providerId"
+           AND target.filter_id = item."filterId"
+           AND target.signature = item.signature
+           AND target.raw_object_hash = item."rawObjectHash"
+           AND target.payload IS NOT NULL`,
+        [encodedIdentities, timestamp],
+      );
+      const rawObjects = await transaction.query(
+        `UPDATE raw_objects
+         SET payload = NULL, payload_pruned_at = $2
+         WHERE object_hash IN (SELECT jsonb_array_elements_text($1::jsonb))
+           AND payload IS NOT NULL`,
+        [rawObjectHashes, timestamp],
+      );
+      const result: FilteredTransactionPayloadPruneResult = {
+        pruneRunId: deterministicDomainId(
+          "filtered_payload_prune",
+          `${timestamp}:${encodedIdentities}`,
+        ),
+        executedAt: timestamp,
+        maximumTransactions,
+        transactionsPruned: filtered.affectedRows ?? 0,
+        rawObjectsPruned: rawObjects.affectedRows ?? 0,
+        compressedBytesPruned: candidates.rows.reduce(
+          (sum, row) => sum + Number(row.compressed_bytes),
+          0,
+        ),
+      };
+      if (result.transactionsPruned !== identities.length)
+        throw new Error("filtered payload candidate set changed during pruning");
+      await transaction.query(
+        `INSERT INTO filtered_transaction_payload_prune_runs
+          (prune_run_id, executed_at, maximum_transactions, transactions_pruned,
+           raw_objects_pruned, compressed_bytes_pruned)
+         VALUES ($1,$2,$3,$4,$5,$6)`,
+        [
+          result.pruneRunId,
+          result.executedAt,
+          result.maximumTransactions,
+          result.transactionsPruned,
+          result.rawObjectsPruned,
+          result.compressedBytesPruned,
         ],
       );
       return result;
@@ -7907,7 +8596,7 @@ export class ResearchDatabase {
   public async operationalHealth(
     observedAt = new Date().toISOString(),
     freshnessLimitSeconds = 300,
-    maximumPendingJobs = 1000,
+    maximumPendingJobs = 5000,
   ): Promise<OperationalHealthSnapshot> {
     if (!Number.isInteger(freshnessLimitSeconds) || freshnessLimitSeconds < 1)
       throw new Error("freshness limit must be a positive integer");
@@ -7915,31 +8604,54 @@ export class ResearchDatabase {
       throw new Error("maximum pending jobs must be a positive integer");
     const observedMs = new Date(observedAt).getTime();
     if (Number.isNaN(observedMs)) throw new Error("invalid health observation time");
-    const [freshness, incidents, queue, filtered] = await Promise.all([
-      this.#database.query<{
-        latest_chain_block_at: Date | string | null;
-        latest_chain_ingested_at: Date | string | null;
-        latest_market_message_at: Date | string | null;
-      }>(`SELECT
-          (SELECT max(source_time) FROM raw_chain_blocks) AS latest_chain_block_at,
-          (SELECT max(ingested_at) FROM raw_chain_blocks) AS latest_chain_ingested_at,
-          (SELECT max(ingested_at) FROM raw_public_market_messages) AS latest_market_message_at`),
-      this.#database.query<{ recent_count: string | number; active_count: string | number }>(
-        `SELECT
+    const [databaseSizeBytes, freshness, incidents, queue, filtered, ownerExtraction] =
+      await Promise.all([
+        this.#databaseSizeBytes(),
+        this.#database.query<{
+          latest_chain_block_at: Date | string | null;
+          latest_chain_ingested_at: Date | string | null;
+          latest_market_message_at: Date | string | null;
+        }>(`SELECT
+          COALESCE(
+            (SELECT max(updated_at) FROM filtered_stream_checkpoints),
+            (SELECT max(block.source_time)
+             FROM chain_collection_checkpoints checkpoint
+             JOIN raw_chain_blocks block
+               ON block.provider_id = checkpoint.provider_id
+              AND block.chain = checkpoint.chain
+              AND block.slot = checkpoint.last_finalized_slot),
+            (SELECT max(source_time) FROM raw_chain_blocks)
+          ) AS latest_chain_block_at,
+          COALESCE(
+            (SELECT max(updated_at) FROM filtered_stream_checkpoints),
+            (SELECT max(block.ingested_at)
+             FROM chain_collection_checkpoints checkpoint
+             JOIN raw_chain_blocks block
+               ON block.provider_id = checkpoint.provider_id
+              AND block.chain = checkpoint.chain
+              AND block.slot = checkpoint.last_finalized_slot),
+            (SELECT max(ingested_at) FROM raw_chain_blocks)
+          ) AS latest_chain_ingested_at,
+          COALESCE(
+            (SELECT max(updated_at) FROM market_stream_checkpoints),
+            (SELECT max(ingested_at) FROM raw_public_market_messages)
+          ) AS latest_market_message_at`),
+        this.#database.query<{ recent_count: string | number; active_count: string | number }>(
+          `SELECT
            count(*) FILTER (WHERE detected_at >= $1) AS recent_count,
            count(*) FILTER (WHERE detected_at >= $2) AS active_count
          FROM market_data_incidents`,
-        [
-          new Date(observedMs - 60 * 60_000).toISOString(),
-          new Date(observedMs - 5 * 60_000).toISOString(),
-        ],
-      ),
-      this.chainNormalizationQueueStatus(),
-      this.#database.query<{
-        pending: string | number;
-        failed: string | number;
-        oldest_pending_at: Date | string | null;
-      }>(`SELECT
+          [
+            new Date(observedMs - 60 * 60_000).toISOString(),
+            new Date(observedMs - 5 * 60_000).toISOString(),
+          ],
+        ),
+        this.chainNormalizationQueueStatus(),
+        this.#database.query<{
+          pending: string | number;
+          failed: string | number;
+          oldest_pending_at: Date | string | null;
+        }>(`SELECT
            count(*) FILTER (WHERE reconciliation.signature IS NULL) AS pending,
            count(*) FILTER (WHERE reconciliation.status = 'FAILED') AS failed,
            min(transaction.received_at) FILTER (WHERE reconciliation.signature IS NULL) AS oldest_pending_at
@@ -7948,7 +8660,29 @@ export class ResearchDatabase {
            ON reconciliation.provider_id = transaction.provider_id
           AND reconciliation.filter_id = transaction.filter_id
           AND reconciliation.signature = transaction.signature`),
-    ]);
+        this.#database.query<{
+          pending: string | number;
+          oldest_pending_at: Date | string | null;
+        }>(`WITH pending_filtered AS MATERIALIZED (
+            SELECT job.raw_object_hash, job.completed_at
+            FROM chain_normalization_jobs job
+            WHERE job.status = 'COMPLETE'
+              AND EXISTS (
+                SELECT 1
+                FROM filtered_transaction_normalizations normalization
+                WHERE normalization.raw_block_hash = job.raw_object_hash
+              )
+              AND NOT EXISTS (
+                SELECT 1
+                FROM solana_owner_extractions extraction
+                WHERE extraction.raw_object_hash = job.raw_object_hash
+              )
+            ORDER BY job.available_at DESC, job.slot DESC
+            LIMIT 10001
+          )
+          SELECT count(*) AS pending, min(job.completed_at) AS oldest_pending_at
+          FROM pending_filtered job`),
+      ]);
     const row = freshness.rows[0];
     const latestChainBlockAt =
       row?.latest_chain_block_at == null ? undefined : toIsoTimestamp(row.latest_chain_block_at);
@@ -7973,6 +8707,18 @@ export class ResearchDatabase {
     const pendingFilteredReconciliations = Number(filtered.rows[0]?.pending ?? 0);
     const failedFilteredReconciliations = Number(filtered.rows[0]?.failed ?? 0);
     const oldestFilteredPendingAt = filtered.rows[0]?.oldest_pending_at;
+    const pendingOwnerExtractions = Number(ownerExtraction.rows[0]?.pending ?? 0);
+    const ownerExtractionInspectionLimit = 10_001;
+    const ownerExtractionInspectionCapped =
+      pendingOwnerExtractions >= ownerExtractionInspectionLimit;
+    const oldestOwnerExtractionPendingAt =
+      ownerExtraction.rows[0]?.oldest_pending_at == null
+        ? undefined
+        : toIsoTimestamp(ownerExtraction.rows[0].oldest_pending_at);
+    const ownerExtractionAgeSeconds =
+      oldestOwnerExtractionPendingAt === undefined
+        ? undefined
+        : Math.max(0, (observedMs - new Date(oldestOwnerExtractionPendingAt).getTime()) / 1000);
     const reasons: string[] = [];
     let status: OperationalHealthSnapshot["status"] = "HEALTHY";
     if (queue.failed > 0) {
@@ -8016,9 +8762,18 @@ export class ResearchDatabase {
       if (status === "HEALTHY") status = "DEGRADED";
       reasons.push("filtered transactions await finalized reconciliation");
     }
+    if (
+      pendingOwnerExtractions > 0 &&
+      ownerExtractionAgeSeconds !== undefined &&
+      ownerExtractionAgeSeconds > freshnessLimitSeconds
+    ) {
+      if (status === "HEALTHY") status = "DEGRADED";
+      reasons.push("normalized blocks await owner extraction");
+    }
     return {
       observedAt,
       status,
+      databaseSizeBytes,
       ...(latestChainBlockAt === undefined ? {} : { latestChainBlockAt }),
       ...(latestChainIngestedAt === undefined ? {} : { latestChainIngestedAt }),
       ...(latestMarketMessageAt === undefined ? {} : { latestMarketMessageAt }),
@@ -8028,6 +8783,11 @@ export class ResearchDatabase {
       activeMarketIncidents,
       pendingFilteredReconciliations,
       failedFilteredReconciliations,
+      pendingOwnerExtractions,
+      ownerExtractionInspectionLimit,
+      ownerExtractionInspectionCapped,
+      ...(oldestOwnerExtractionPendingAt === undefined ? {} : { oldestOwnerExtractionPendingAt }),
+      ...(ownerExtractionAgeSeconds === undefined ? {} : { ownerExtractionAgeSeconds }),
       queue,
       reasons,
     };
@@ -8232,6 +8992,20 @@ export class ResearchDatabase {
     return (result.affectedRows ?? 0) > 0;
   }
 
+  public async recoverCollectionServiceLeaseForSupervisorHandoff(
+    serviceName: string,
+    stoppedAt: string,
+  ): Promise<boolean> {
+    const result = await this.#database.query(
+      `UPDATE collection_service_leases
+       SET heartbeat_at = $2, lease_expires_at = $2, status = 'STOPPED',
+           last_error = 'SUPERVISOR_HANDOFF_RECOVERY'
+       WHERE service_name = $1 AND status = 'RUNNING'`,
+      [serviceName, stoppedAt],
+    );
+    return (result.affectedRows ?? 0) > 0;
+  }
+
   public async persistHistoricalMarketBatch(
     candidates: readonly HistoricalMarketRecord[],
   ): Promise<number> {
@@ -8335,7 +9109,7 @@ export class ResearchDatabase {
   public async rawObject(rawRef: `sha256:${string}`): Promise<unknown> {
     const result = await this.#database.query<{
       encoding: string;
-      payload: Uint8Array;
+      payload: Uint8Array | null;
       uncompressed_bytes: string | number;
     }>(
       `SELECT encoding, payload, uncompressed_bytes
@@ -8343,7 +9117,7 @@ export class ResearchDatabase {
       [rawRef],
     );
     const row = result.rows[0];
-    if (!row) return undefined;
+    if (row?.payload == null) return undefined;
     if (row.encoding !== "GZIP_JSON_V1") throw new Error("unsupported raw-object encoding");
     const exact = gunzipSync(Buffer.from(row.payload)).toString("utf8");
     if (Buffer.byteLength(exact, "utf8") !== Number(row.uncompressed_bytes))
@@ -8601,7 +9375,31 @@ export class ResearchDatabase {
       venue_evidence_hash: string | null;
       raw_ref: string;
     }>(
-      `SELECT event.event_id, event.event_time, event.quantity::text,
+      `WITH recent_keys AS MATERIALIZED (
+         SELECT event.event_id, event.event_time
+         FROM capital_events event
+         WHERE event.asset_id = $1 AND event.event_time <= $2
+         ORDER BY event.event_time DESC, event.event_id DESC
+         LIMIT LEAST($3 * 4, 20000)
+       ), recent_candidate AS MATERIALIZED (
+         SELECT event.event_id, event.event_time, event.quantity,
+                event.from_entity_id, event.to_entity_id, event.raw_ref, event.venue
+         FROM recent_keys recent
+         JOIN capital_events event ON event.event_id = recent.event_id
+         WHERE event.from_entity_id IS NOT NULL AND event.to_entity_id IS NOT NULL
+         ORDER BY recent.event_time DESC, recent.event_id DESC
+       ), candidate AS MATERIALIZED (
+         SELECT event.*
+         FROM recent_candidate event
+         WHERE NOT EXISTS (
+           SELECT 1 FROM capital_flow_episode_events link
+           JOIN capital_flow_episodes episode ON episode.episode_id = link.episode_id
+           WHERE link.event_id = event.event_id AND episode.algorithm_version = 2
+         )
+         ORDER BY event.event_time DESC, event.event_id DESC
+         LIMIT $3
+       )
+       SELECT event.event_id, event.event_time, event.quantity::text,
               event.from_entity_id, event.to_entity_id, event.raw_ref,
               COALESCE(from_attribution.entity_type, 'UNKNOWN') AS from_type,
               COALESCE(to_attribution.entity_type, 'UNKNOWN') AS to_type,
@@ -8610,7 +9408,7 @@ export class ResearchDatabase {
               from_attribution.evidence_hash AS from_evidence_hash,
               to_attribution.evidence_hash AS to_evidence_hash,
               venue_attribution.evidence_hash AS venue_evidence_hash
-       FROM capital_events event
+       FROM candidate event
        LEFT JOIN LATERAL (
          SELECT verified.entity_type, verified.evidence_hash
          FROM entity_addresses address
@@ -8640,13 +9438,6 @@ export class ResearchDatabase {
            AND (verified.valid_to IS NULL OR verified.valid_to >= event.event_time)
          ORDER BY verified.valid_from DESC LIMIT 1
        ) venue_attribution ON true
-       WHERE event.asset_id = $1 AND event.event_time <= $2
-         AND event.from_entity_id IS NOT NULL AND event.to_entity_id IS NOT NULL
-         AND NOT EXISTS (
-           SELECT 1 FROM capital_flow_episode_events link
-           JOIN capital_flow_episodes episode ON episode.episode_id = link.episode_id
-           WHERE link.event_id = event.event_id AND episode.algorithm_version = 2
-         )
        ORDER BY event.event_time DESC, event.event_id DESC LIMIT $3`,
       [nativeSolAssetId, closedBefore, maximumWindows * 100],
     );
@@ -9073,10 +9864,16 @@ export class ResearchDatabase {
     )
       throw new Error("maximum snapshot age must be between 1 and 3600 seconds");
     const result = await this.#database.query<{ event_id: string }>(
-      `SELECT event.event_id
-       FROM capital_events event
-       WHERE event.asset_id = $1 AND event.event_time <= $2
-         AND EXISTS (
+      `WITH recent_events AS MATERIALIZED (
+         SELECT event_id, event_time
+         FROM capital_events
+         WHERE asset_id = $1 AND event_time <= $2
+         ORDER BY event_time DESC, event_id DESC
+         LIMIT 500
+       )
+       SELECT event.event_id
+       FROM recent_events event
+       WHERE EXISTS (
            SELECT 1 FROM capital_event_forward_outcomes outcome
            WHERE outcome.event_id = event.event_id
              AND outcome.horizon = CASE $5::integer

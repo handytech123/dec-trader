@@ -5,11 +5,14 @@ import type {
   PublicMarketConnection,
   PublicMarketConnectionFactory,
 } from "@autonomous-trading-lab/coinbase-market-provider";
+import { contentHash } from "@autonomous-trading-lab/domain";
 import type { RawBlock } from "@autonomous-trading-lab/provider-sdk";
 import type { FinalizedBlockSource } from "@autonomous-trading-lab/solana-chain-provider";
 import { ResearchDatabase } from "../src/database.js";
 import {
+  CoinbaseObservationLimitsSchema,
   drainSolanaNormalizationQueue,
+  retainFilteredTransactionEvents,
   runBoundedCoinbaseObservation,
   runBoundedSolanaCapture,
   runBoundedSolanaNormalizationWorker,
@@ -17,6 +20,140 @@ import {
 } from "../src/observation.js";
 
 describe("bounded read-only observation", () => {
+  it("accepts a bounded seven-day continuous market observation", () => {
+    expect(
+      CoinbaseObservationLimitsSchema.parse({
+        maximumMessages: 1_000_000,
+        maximumDurationMs: 604_800_000,
+        reconnect: { maximumAttempts: 20, baseDelayMs: 1000, maximumDelayMs: 30_000 },
+        maximumBackfillTrades: 1000,
+        bookSnapshotIntervalMs: 1000,
+      }).maximumDurationMs,
+    ).toBe(604_800_000);
+  });
+
+  it("persists only matched transactions when a finalized block came from the filtered stream", () => {
+    const candidate = {
+      provenance: {
+        sourceProvider: "solana-rpc",
+        sourceType: "RPC",
+        sourceId: "block-1",
+        observedAt: "2026-01-01T00:00:00.000Z",
+        ingestedAt: "2026-01-01T00:00:01.000Z",
+        rawObjectRef: `sha256:${"a".repeat(64)}` as const,
+        schemaVersion: "1",
+        parserVersion: "3",
+      },
+      assets: [
+        {
+          assetId: "asset-keep",
+          chain: "solana" as const,
+          mint: "mint-keep",
+          tokenProgram: "program",
+          decimals: 9,
+          metadataStatus: "UNRESOLVED" as const,
+          firstObservedAt: "2026-01-01T00:00:00.000Z",
+        },
+        {
+          assetId: "asset-drop",
+          chain: "solana" as const,
+          mint: "mint-drop",
+          tokenProgram: "program",
+          decimals: 6,
+          metadataStatus: "UNRESOLVED" as const,
+          firstObservedAt: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+      entities: [
+        {
+          entityId: "entity-keep-from",
+          entityType: "WALLET" as const,
+          labels: [],
+          addresses: ["keep-from"],
+          attribution: "OBSERVED" as const,
+          confidence: 1,
+          firstSeen: "2026-01-01T00:00:00.000Z",
+          lastSeen: "2026-01-01T00:00:00.000Z",
+          evidence: [],
+          schemaVersion: "1",
+        },
+        {
+          entityId: "entity-keep-to",
+          entityType: "WALLET" as const,
+          labels: [],
+          addresses: ["keep-to"],
+          attribution: "OBSERVED" as const,
+          confidence: 1,
+          firstSeen: "2026-01-01T00:00:00.000Z",
+          lastSeen: "2026-01-01T00:00:00.000Z",
+          evidence: [],
+          schemaVersion: "1",
+        },
+        {
+          entityId: "entity-drop",
+          entityType: "WALLET" as const,
+          labels: [],
+          addresses: ["drop"],
+          attribution: "OBSERVED" as const,
+          confidence: 1,
+          firstSeen: "2026-01-01T00:00:00.000Z",
+          lastSeen: "2026-01-01T00:00:00.000Z",
+          evidence: [],
+          schemaVersion: "1",
+        },
+      ],
+      events: [
+        {
+          eventId: "event-keep",
+          eventTime: "2026-01-01T00:00:00.000Z",
+          ingestTime: "2026-01-01T00:00:01.000Z",
+          source: "solana-rpc",
+          chain: "solana" as const,
+          eventType: "TRANSFER" as const,
+          assetId: "asset-keep",
+          quantity: "1",
+          usdValueAtEvent: null,
+          fromEntityId: "entity-keep-from",
+          toEntityId: "entity-keep-to",
+          transactionHash: "signature-keep",
+          confidence: 1,
+          rawRef: `sha256:${"a".repeat(64)}` as const,
+          schemaVersion: "1",
+        },
+        {
+          eventId: "event-drop",
+          eventTime: "2026-01-01T00:00:00.000Z",
+          ingestTime: "2026-01-01T00:00:01.000Z",
+          source: "solana-rpc",
+          chain: "solana" as const,
+          eventType: "TRANSFER" as const,
+          assetId: "asset-drop",
+          quantity: "2",
+          usdValueAtEvent: null,
+          fromEntityId: "entity-drop",
+          transactionHash: "signature-drop",
+          confidence: 1,
+          rawRef: `sha256:${"a".repeat(64)}` as const,
+          schemaVersion: "1",
+        },
+      ],
+      ignoredInstructionCount: 0,
+      failedTransactionCount: 0,
+    };
+
+    expect(retainFilteredTransactionEvents(candidate, ["signature-keep"])).toMatchObject({
+      assets: [{ assetId: "asset-keep" }],
+      entities: [{ entityId: "entity-keep-from" }, { entityId: "entity-keep-to" }],
+      events: [{ eventId: "event-keep" }],
+    });
+    expect(retainFilteredTransactionEvents(candidate, [])).toBe(candidate);
+    expect(retainFilteredTransactionEvents(candidate, [], false)).toMatchObject({
+      assets: [],
+      entities: [],
+      events: [],
+    });
+  });
+
   it("records a finite public Coinbase dataset and stops at the message budget", async () => {
     const messages = [
       {
@@ -414,6 +551,7 @@ describe("bounded read-only observation", () => {
       );
       expect(paused).toMatchObject({ blocks: 0, backpressurePauses: 1 });
       expect(queriedWhileBackpressured).toBe(false);
+      await expect(database.pendingSolanaOwnerExtractionHashes(10)).resolves.toEqual([]);
       await expect(
         runBoundedSolanaNormalizationWorker(
           database,
@@ -449,6 +587,10 @@ describe("bounded read-only observation", () => {
           new AbortController().signal,
         ),
       ).resolves.toMatchObject({ claimed: 0, completed: 0, capitalEvents: 0 });
+      await expect(database.pendingSolanaOwnerExtractionHashes(10)).resolves.toEqual([
+        contentHash(block),
+      ]);
+      await expect(database.pendingSolanaOwnerExtractionHashes(10, true)).resolves.toEqual([]);
     } finally {
       await database.close();
     }

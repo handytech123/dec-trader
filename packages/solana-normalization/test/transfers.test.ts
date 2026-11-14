@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { deterministicDomainId } from "@autonomous-trading-lab/domain";
 import type { RawBlock } from "@autonomous-trading-lab/provider-sdk";
+import { describe, expect, it } from "vitest";
 import { normalizeSolanaTransfers } from "../src/index.js";
 
 const fixturePath = new URL("../fixtures/parsed-transfer-block.json", import.meta.url);
@@ -22,6 +23,9 @@ describe("Solana transfer normalization", () => {
     );
     expect(batch.ignoredInstructionCount).toBe(1);
     expect(batch.failedTransactionCount).toBe(1);
+    const splAsset = batch.assets.find((asset) => asset.mint !== "native:SOL");
+    if (!splAsset) throw new Error("fixture unexpectedly contains no SPL asset");
+    expect(splAsset.assetId).toBe(deterministicDomainId("asset", `solana:spl:${splAsset.mint}`));
   });
 
   it("is deterministic across identical replay", async () => {

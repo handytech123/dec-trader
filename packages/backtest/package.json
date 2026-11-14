@@ -9,6 +9,7 @@
   "types": "./dist/index.d.ts",
   "dependencies": {
     "@autonomous-trading-lab/domain": "workspace:*",
+    "@autonomous-trading-lab/strategy-sdk": "workspace:*",
     "decimal.js": "catalog:",
     "zod": "catalog:"
   }

@@ -1,0 +1,52 @@
+{
+  "version": "v2.1.0",
+  "name": "Conservative Institutional Thresholds",
+  "description": "Conservative recommendation thresholds suitable for institutional investors",
+  
+  "recommendations": {
+    "strongBuy": 80,
+    "buy": 65,
+    "hold": 45,
+    "sell": 30,
+    "strongSell": 0
+  },
+  
+  "confidence": {
+    "high": {
+      "minCompletionRatio": 0.9,
+      "minCriticalFields": 8
+    },
+    "medium": {
+      "minCompletionRatio": 0.7,
+      "minCriticalFields": 6
+    },
+    "low": {
+      "minCompletionRatio": 0.5,
+      "minCriticalFields": 4
+    },
+    "veryLow": {
+      "minCompletionRatio": 0.0,
+      "minCriticalFields": 0
+    }
+  },
+  
+  "riskOverrides": {
+    "criticalRiskFactors": 5,
+    "highRiskFactors": 4,
+    "moderateRiskFactors": 3,
+    "actions": {
+      "criticalRiskFactors": "strongSell",
+      "highRiskFactors": "sell", 
+      "moderateRiskFactors": "hold"
+    }
+  },
+  
+  "categoryMinimums": {
+    "technology": 20,
+    "team": 15,
+    "traction": 10,
+    "tokenomics": 20,
+    "market": 10,
+    "risk": 30
+  }
+}

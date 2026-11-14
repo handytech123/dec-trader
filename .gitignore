@@ -18,3 +18,10 @@ Thumbs.db
 *.log
 .pnpm-store/
 .atl-data/
+.corepack/
+.codex-remote-attachments/
+artifacts/
+output/
+workers/strategy/artifacts/
+crypto-eval-review/crypto-eval/attached_assets/
+crypto-eval-review/crypto-eval/CODE_DUMP_FOR_ANALYSIS.txt

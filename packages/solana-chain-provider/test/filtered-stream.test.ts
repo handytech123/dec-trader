@@ -26,6 +26,23 @@ describe("filtered Solana stream boundary", () => {
     });
   });
 
+  it("supports a lightweight account-only freshness subscription", () => {
+    expect(
+      transactionSubscribeRequest(
+        { filterId: "freshness-lane-v1", accountInclude: [systemProgram] },
+        7,
+        "accounts",
+      ),
+    ).toMatchObject({
+      id: 7,
+      method: "transactionSubscribe",
+      params: [
+        { accountInclude: [systemProgram] },
+        { transactionDetails: "accounts", maxSupportedTransactionVersion: 1 },
+      ],
+    });
+  });
+
   it("parses notifications without discarding the original payload", () => {
     const payload = {
       jsonrpc: "2.0",

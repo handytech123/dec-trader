@@ -25,12 +25,9 @@ async function main(): Promise<void> {
       const manifest = ManifestSchema.parse(JSON.parse(await readFile(path, "utf8")) as unknown);
       recovered.push({
         serviceName: manifest.serviceName,
-        released: await database.releaseCollectionServiceLease(
+        released: await database.recoverCollectionServiceLeaseForSupervisorHandoff(
           manifest.serviceName,
-          manifest.ownerId,
           new Date().toISOString(),
-          "STOPPED",
-          "SUPERVISOR_HANDOFF_RECOVERY",
         ),
       });
     }

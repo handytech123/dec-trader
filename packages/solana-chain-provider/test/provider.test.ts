@@ -96,6 +96,31 @@ describe("HTTP JSON-RPC transport", () => {
     expect((starts.at(1) ?? 0) - (starts.at(0) ?? 0)).toBeGreaterThanOrEqual(15);
   });
 
+  it("allows caller-bounded concurrency when no pacing interval is configured", async () => {
+    let releaseResponses: (() => void) | undefined;
+    const responseGate = new Promise<void>((resolve) => {
+      releaseResponses = resolve;
+    });
+    const fetchMock = vi.fn(async () => {
+      await responseGate;
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: 42 }), {
+        status: 200,
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const transport = new HttpJsonRpcTransport("https://rpc.example.com");
+
+    const requests = [
+      transport.request("first", []),
+      transport.request("second", []),
+      transport.request("third", []),
+    ];
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    releaseResponses?.();
+    await expect(Promise.all(requests)).resolves.toEqual([42, 42, 42]);
+  });
+
   it("returns results and rejects JSON-RPC and HTTP failures", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

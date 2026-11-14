@@ -77,6 +77,7 @@ const checkedAddresses = (addresses: readonly string[], name: string): readonly 
 export function transactionSubscribeRequest(
   filter: FilteredTransactionFilter,
   requestId = 1,
+  transactionDetails: "accounts" | "full" = "full",
 ): unknown {
   if (!filter.filterId.trim()) throw new Error("filterId is required");
   const accountInclude = checkedAddresses(filter.accountInclude, "accountInclude");
@@ -103,7 +104,7 @@ export function transactionSubscribeRequest(
       {
         commitment: "confirmed",
         encoding: "jsonParsed",
-        transactionDetails: "full",
+        transactionDetails,
         maxSupportedTransactionVersion: 1,
       },
     ],

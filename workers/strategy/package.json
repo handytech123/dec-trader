@@ -9,10 +9,12 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
+    "evidence:reference-mean-reversion": "node dist/reference-mean-reversion-backtest-cli.js",
     "start": "node dist/cli.js",
     "test": "vitest run"
   },
   "dependencies": {
+    "@autonomous-trading-lab/backtest": "workspace:*",
     "@autonomous-trading-lab/domain": "workspace:*",
     "@autonomous-trading-lab/ingestion": "workspace:*",
     "@autonomous-trading-lab/strategy-sdk": "workspace:*"

@@ -1,0 +1,80 @@
+{
+  "version": "v3.0.0-experimental",
+  "name": "Aggressive Growth Strategy",
+  "description": "Experimental configuration optimized for identifying high-growth opportunities",
+  
+  "weights": {
+    "technology": 0.30,
+    "team": 0.10,
+    "traction": 0.35,
+    "tokenomics": 0.15,
+    "market": 0.05,
+    "risk": 0.05
+  },
+  
+  "categoryWeights": {
+    "technology": {
+      "codeQuality": 0.20,
+      "innovation": 0.50,
+      "smartContracts": 0.20,
+      "documentation": 0.10
+    },
+    "team": {
+      "teamVerification": 0.20,
+      "transparency": 0.20,
+      "communityEngagement": 0.40,
+      "fundingTransparency": 0.20
+    },
+    "traction": {
+      "activeUsers": 0.35,
+      "partnerships": 0.25,
+      "realWorldAdoption": 0.25,
+      "tvlVolume": 0.10,
+      "transactionVolume": 0.05
+    },
+    "tokenomics": {
+      "distributionFairness": 0.30,
+      "inflationMechanisms": 0.20,
+      "vestingSchedules": 0.20,
+      "incentiveAlignment": 0.30
+    },
+    "market": {
+      "whaleConcentration": 0.30,
+      "exchangeFlows": 0.35,
+      "stakingParticipation": 0.35
+    },
+    "risk": {
+      "amlKyc": 0.20,
+      "securityHistory": 0.40,
+      "regulatoryCompliance": 0.20,
+      "governanceProtection": 0.20
+    }
+  },
+  
+  "scaling": {
+    "technology": {
+      "baseMultiplier": 120,
+      "maxScore": 120
+    },
+    "team": {
+      "baseMultiplier": 90,
+      "maxScore": 100
+    },
+    "traction": {
+      "baseMultiplier": 130,
+      "maxScore": 130
+    },
+    "tokenomics": {
+      "baseMultiplier": 100,
+      "maxScore": 100
+    },
+    "market": {
+      "baseMultiplier": 80,
+      "maxScore": 100
+    },
+    "risk": {
+      "baseMultiplier": 80,
+      "maxScore": 100
+    }
+  }
+}

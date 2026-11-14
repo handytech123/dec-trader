@@ -178,7 +178,10 @@ async function main(): Promise<void> {
   const binanceSymbol = requiredOption("--binance-symbol");
   const binanceVenue = requiredOption("--binance-venue");
   const maximumRuntimeSeconds = integerOption("--max-runtime-seconds", 86_400, 60, 604_800);
-  const segmentSeconds = integerOption("--segment-seconds", 3600, 60, 3600);
+  // Keep market sockets open for the full bounded service run when requested. Short segments
+  // deliberately close every venue connection and create an avoidable, auditable trade gap at
+  // each boundary even though the bounded REST recovery fills it immediately.
+  const segmentSeconds = integerOption("--segment-seconds", 3600, 60, 604_800);
   const retentionDays = integerOption("--retention-days", 0, 0, 3650);
   const maximumCycleFailures = integerOption("--max-cycle-failures", 10, 0, 1000);
   const failureBackoffSeconds = integerOption("--failure-backoff-seconds", 30, 1, 3600);
@@ -226,6 +229,8 @@ async function main(): Promise<void> {
   );
   const serviceName = option("--service-name") ?? "cfie-primary-observer";
   const externalDerivation = process.argv.includes("--external-derivation");
+  const externalNormalization = process.argv.includes("--external-normalization");
+  const fullChainCaptureEnabled = !process.argv.includes("--disable-full-chain-capture");
   const ownerId = randomUUID();
   const startedAt = new Date();
   const deadlineAt = new Date(startedAt.getTime() + maximumRuntimeSeconds * 1000);
@@ -275,9 +280,11 @@ async function main(): Promise<void> {
     const solana = new SolanaChainProvider(
       new HttpJsonRpcTransport(solanaRpc, 20_000, rpcMinimumRequestIntervalMs),
     );
-    const initialSlot = (await solana.latestFinalizedSlot()) + 1;
+    const initialSlot = fullChainCaptureEnabled ? (await solana.latestFinalizedSlot()) + 1 : 0;
     const checkpointStorage = database.chainCollectionStorage();
-    const checkpoint = await checkpointStorage.load(solana.providerId(), "solana");
+    const checkpoint = fullChainCaptureEnabled
+      ? await checkpointStorage.load(solana.providerId(), "solana")
+      : undefined;
     if (
       checkpoint !== undefined &&
       initialSlot - 1 - checkpoint.lastFinalizedSlot > maximumLiveTailLagSlots
@@ -344,22 +351,27 @@ async function main(): Promise<void> {
       }, cycleDurationSeconds * 1000);
       try {
         const tasks = [
-          runBoundedSolanaCapture(
-            solana,
-            database,
-            {
-              initialSlot,
-              maximumBatchSlots,
-              maximumPolls: Math.ceil((cycleDurationSeconds * 1000) / pollIntervalMs) + 1,
-              pollIntervalMs,
-              maximumConsecutiveFailures: 5,
-              failureBackoffMs: 5000,
-              maximumParallelBlocks,
-              maximumPendingNormalizationJobs: 10_000,
-              maximumLiveTailLagSlots,
-            },
-            cycleAbort.signal,
-          ),
+          fullChainCaptureEnabled
+            ? runBoundedSolanaCapture(
+                solana,
+                database,
+                {
+                  initialSlot,
+                  maximumBatchSlots,
+                  maximumPolls: Math.ceil((cycleDurationSeconds * 1000) / pollIntervalMs) + 1,
+                  pollIntervalMs,
+                  maximumConsecutiveFailures: 5,
+                  failureBackoffMs: 5000,
+                  maximumParallelBlocks,
+                  maximumPendingNormalizationJobs: 10_000,
+                  maximumLiveTailLagSlots,
+                },
+                cycleAbort.signal,
+              )
+            : Promise.resolve({
+                status: "DISABLED_BY_STORAGE_POLICY" as const,
+                reason: "targeted filtered-chain collection remains available separately",
+              }),
           runBoundedCoinbaseObservation(
             coinbaseFactory,
             database,
@@ -420,20 +432,23 @@ async function main(): Promise<void> {
             coinbaseBackfill,
             coinbaseBenchmarkProduct,
           ),
-          runBoundedSolanaNormalizationWorker(
-            database,
-            {
-              maximumJobs: 1000,
-              claimBatchSize: normalizationClaimBatchSize,
-              leaseMs: 300_000,
-              maximumAttempts: 5,
-              retryBackoffMs: 5000,
-              maximumParallelJobs: normalizationMaximumParallelJobs,
-            },
-            Math.ceil((cycleDurationSeconds * 1000) / 1000) + 1,
-            1000,
-            cycleAbort.signal,
-          ),
+          externalNormalization
+            ? Promise.resolve({ delegated: true as const })
+            : runBoundedSolanaNormalizationWorker(
+                database,
+                {
+                  maximumJobs: 1000,
+                  claimBatchSize: normalizationClaimBatchSize,
+                  leaseMs: 300_000,
+                  maximumAttempts: 5,
+                  retryBackoffMs: 5000,
+                  maximumParallelJobs: normalizationMaximumParallelJobs,
+                  retainUnfilteredBlocks: fullChainCaptureEnabled,
+                },
+                Math.ceil((cycleDurationSeconds * 1000) / 1000) + 1,
+                1000,
+                cycleAbort.signal,
+              ),
           runReferencePriceWorker(
             database,
             cycleAbort.signal,
@@ -535,7 +550,7 @@ async function main(): Promise<void> {
             });
         const ownerExtraction = externalDerivation
           ? { delegated: true }
-          : await runOwnerExtractionBatch(database, 25, 2);
+          : await runOwnerExtractionBatch(database, 25, 2, !fullChainCaptureEnabled);
         const entityRollup =
           !externalDerivation && completedCycles > 0 && completedCycles % 60 === 0
             ? await database.refreshEntityActivityRollup(new Date().toISOString(), 100_000)
@@ -592,7 +607,7 @@ async function main(): Promise<void> {
         terminalError,
       );
       if (!heartbeat) throw new Error("collection service lease was lost");
-      const health = await database.operationalHealth(heartbeatAt.toISOString(), 300, 1000);
+      const health = await database.operationalHealth(heartbeatAt.toISOString(), 300, 5000);
       await writeManifest(manifestPath, {
         mode: "READ_ONLY_CONTINUOUS_OBSERVATION",
         authority: "NO_WALLET_NO_SIGNING_NO_SUBMISSION_NO_ORDERS",
@@ -613,18 +628,25 @@ async function main(): Promise<void> {
         recentCycles: cycles,
       });
     }
-    const drain = await drainSolanaNormalizationQueue(
-      database,
-      {
-        maximumJobs: 100_000,
-        claimBatchSize: 50,
-        leaseMs: 300_000,
-        maximumAttempts: 5,
-        retryBackoffMs: 5000,
-        maximumParallelJobs: 4,
-      },
-      new AbortController().signal,
-    );
+    const drain =
+      fullChainCaptureEnabled && !externalNormalization
+        ? await drainSolanaNormalizationQueue(
+            database,
+            {
+              maximumJobs: 100_000,
+              claimBatchSize: 50,
+              leaseMs: 300_000,
+              maximumAttempts: 5,
+              retryBackoffMs: 5000,
+              maximumParallelJobs: 4,
+            },
+            new AbortController().signal,
+          )
+        : {
+            status: externalNormalization
+              ? ("DELEGATED_TO_EXTERNAL_WORKERS" as const)
+              : ("DISABLED_BY_STORAGE_POLICY" as const),
+          };
     const completedAt = new Date();
     const retention =
       retentionDays === 0

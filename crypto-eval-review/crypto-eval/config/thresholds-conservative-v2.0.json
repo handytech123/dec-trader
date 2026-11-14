@@ -1,0 +1,52 @@
+{
+  "version": "v2.0.0-conservative",
+  "name": "Ultra Conservative Thresholds",
+  "description": "Very high standards for recommendations",
+  
+  "recommendations": {
+    "strongBuy": 90,
+    "buy": 75,
+    "hold": 55,
+    "sell": 40,
+    "strongSell": 0
+  },
+  
+  "confidence": {
+    "high": {
+      "minCompletionRatio": 0.95,
+      "minCriticalFields": 10
+    },
+    "medium": {
+      "minCompletionRatio": 0.8,
+      "minCriticalFields": 8
+    },
+    "low": {
+      "minCompletionRatio": 0.6,
+      "minCriticalFields": 6
+    },
+    "veryLow": {
+      "minCompletionRatio": 0.0,
+      "minCriticalFields": 0
+    }
+  },
+  
+  "riskOverrides": {
+    "criticalRiskFactors": 3,
+    "highRiskFactors": 2,
+    "moderateRiskFactors": 1,
+    "actions": {
+      "criticalRiskFactors": "strongSell",
+      "highRiskFactors": "sell", 
+      "moderateRiskFactors": "sell"
+    }
+  },
+  
+  "categoryMinimums": {
+    "technology": 30,
+    "team": 25,
+    "traction": 20,
+    "tokenomics": 30,
+    "market": 20,
+    "risk": 40
+  }
+}

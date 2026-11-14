@@ -76,6 +76,10 @@ export class HttpJsonRpcTransport implements JsonRpcTransport {
   }
 
   public request(method: string, parameters: readonly unknown[]): Promise<unknown> {
+    // A zero pacing interval means callers may use their own bounded concurrency. Reconciliation
+    // deliberately supplies a fixed lane count; routing those calls through the shared gate turns
+    // every configured lane into one serial request and lets the freshness backlog outrun intake.
+    if (this.minimumRequestIntervalMs === 0) return this.#execute(method, parameters);
     const execution = this.#requestGate.then(() => this.#execute(method, parameters));
     this.#requestGate = execution.then(
       () => undefined,

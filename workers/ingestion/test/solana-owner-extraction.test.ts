@@ -64,4 +64,54 @@ describe("Solana owner extraction", () => {
     } as RawBlock;
     expect(extractSolanaTokenAccountOwners(block)).toEqual([]);
   });
+
+  it("extracts owners only from selected filtered transactions", () => {
+    const transaction = (signature: string, suffix: string) => ({
+      meta: {
+        preTokenBalances: [{ accountIndex: 0, mint: `mint-${suffix}`, owner: `owner-${suffix}` }],
+      },
+      transaction: {
+        signatures: [signature],
+        message: {
+          accountKeys: [`token-account-${suffix}`],
+          instructions: [
+            {
+              program: "spl-token",
+              parsed: {
+                type: "transfer",
+                info: {
+                  source: `token-account-${suffix}`,
+                  destination: `destination-${suffix}`,
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+    const block = {
+      chain: "solana",
+      sequence: "2",
+      providerRef: "block-2",
+      sourceTimestamp: "2026-10-05T00:00:00.000Z",
+      payload: { transactions: [transaction("keep", "keep"), transaction("drop", "drop")] },
+    } as RawBlock;
+
+    expect(extractSolanaTokenAccountOwners(block, ["keep"])).toMatchObject([
+      { tokenAccountAddress: "token-account-keep", ownerAddress: "owner-keep" },
+    ]);
+    expect(extractSolanaTokenAccountOwners(block, [])).toEqual([]);
+  });
+
+  it("uses a previously verified raw-object hash in the storage hot path", () => {
+    const block = {
+      chain: "solana",
+      sequence: "3",
+      providerRef: "block-3",
+      sourceTimestamp: "2026-10-05T00:00:00.000Z",
+      payload: { transactions: [] },
+    } as RawBlock;
+    const verified = `sha256:${"a".repeat(64)}` as const;
+    expect(extractSolanaTokenAccountOwners(block, undefined, verified)).toEqual([]);
+  });
 });

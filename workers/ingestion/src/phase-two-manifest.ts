@@ -30,7 +30,7 @@ export async function buildAndPersistPhaseTwoManifest(
       database.entityAttributionQualityReport(generatedAt),
       database.pumpSwapFlowSummary(),
       database.pumpSwapProtocolReadiness(),
-      database.operationalHealth(generatedAt, 300, 1000),
+      database.operationalHealth(generatedAt, 300, 5000),
       readJson(resolve(root, ".atl-data/cfie-supervisor/status.json")),
       readJson(resolve(root, ".atl-data/cfie-service-postgres/derivation-service.json")),
     ]);

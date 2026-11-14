@@ -31,12 +31,22 @@ async function main(): Promise<void> {
   const database = new ResearchDatabase(databasePath);
   try {
     await database.migrate(resolve(invocationDirectory, "infra/postgres/migrations"));
-    const result = await database.enforceRawRetention(
+    const filteredTransactionPayloads = await database.pruneNormalizedFilteredTransactionPayloads(
+      maximumObjects,
+      executedAt.toISOString(),
+    );
+    const processedPayloads = await database.pruneProcessedRawPayloads(
+      maximumObjects,
+      executedAt.toISOString(),
+    );
+    const agedObjects = await database.enforceRawRetention(
       cutoffAt,
       maximumObjects,
       executedAt.toISOString(),
     );
-    process.stdout.write(`${JSON.stringify(result)}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ filteredTransactionPayloads, processedPayloads, agedObjects })}\n`,
+    );
   } finally {
     await database.close();
   }

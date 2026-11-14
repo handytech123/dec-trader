@@ -8,6 +8,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/coverage/**",
       "**/node_modules/**",
+      ".corepack/**",
       "crypto-eval-review/**",
       ".codex-remote-attachments/**",
     ],

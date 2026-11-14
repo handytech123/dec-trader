@@ -2,7 +2,7 @@ param(
   [string]$OutputDirectory = "Z:\CFIE\backups",
   [string]$Database = "cfie_research",
   [string]$Role = "cfie_app",
-  [string]$HostName = "127.0.0.1",
+  [string]$HostName = $(if ([string]::IsNullOrWhiteSpace($env:CFIE_DATABASE_HOST)) { "127.0.0.1" } else { $env:CFIE_DATABASE_HOST }),
   [int]$Port = 5432,
   [int]$MaximumBackups = 2,
   [int]$MinimumFreeGiBAfterBackup = 10
